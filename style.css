@@ -68,6 +68,9 @@ a {
     font-family: var(--font-mincho);
     font-weight: normal;
 }
+.text-center {
+    text-align: center;
+}
 
 /* ========================================
    Common Layout (Header, Footer)
@@ -734,6 +737,27 @@ a {
 .info-icon { font-size: 2.5rem; margin-bottom: 15px; }
 .info-card .highlight { color: var(--color-accent); font-weight: bold; }
 
+/* ドッグランCTA：背景に写真を敷く特別仕様（他ページのpage-bottom-ctaには影響しません） */
+.dogrun-cta-bg {
+  background-image: linear-gradient(rgba(20, 34, 24, 0.55), rgba(20, 34, 24, 0.55)), url('images/dogrun/dogrun.JPG');
+  background-size: cover;
+  background-position: center;
+}
+.dogrun-cta-bg .cta-message {
+  color: var(--color-white);
+}
+.dogrun-cta-bg .btn-outline-main {
+  background-color: var(--color-main);
+  border-color: var(--color-main);
+  color: var(--color-white);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.dogrun-cta-bg .btn-outline-main:hover {
+  background-color: var(--color-white);
+  border-color: var(--color-white);
+  color: var(--color-main);
+}
+
 .bbq-benefit-highlight { padding: 60px 20px; }
 .benefit-container { background-color: var(--color-main); color: #fff; padding: 50px 30px; border-radius: 20px; text-align: center; position: relative; overflow: hidden; }
 .benefit-badge { display: inline-block; background: var(--color-accent); padding: 4px 15px; border-radius: 50px; font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 20px; }
@@ -873,7 +897,7 @@ a {
 ======================================== */
 
 /* 1. ヒーロー以外の全セクションを独立したカードにする（HTML構造に依存しない最強の書き方） */
-section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):not(.story-hero):not(.dogrun-hero):not(.top-hero) {
+body:not(.ayu-detail-page) section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):not(.story-hero):not(.dogrun-hero):not(.top-hero):not(.aug-price-section) {
   margin: 24px 16px !important; 
   border-radius: 16px !important; 
   width: auto !important; 
@@ -882,13 +906,13 @@ section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):n
 }
 
 /* 2. 背景色を白にする（元から色が付いている特殊なセクションは除外） */
-section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):not(.story-hero):not(.dogrun-hero):not(.top-hero):not(.top-commitment):not(.story-closing) {
+body:not(.ayu-detail-page) section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):not(.story-hero):not(.dogrun-hero):not(.top-hero):not(.aug-price-section):not(.top-commitment):not(.story-closing):not(.dogrun-cta-bg) {
   background-color: #ffffff !important;
 }
 
 /* 3. PC向けの余白と幅の調整 */
 @media screen and (min-width: 768px) {
-  section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):not(.story-hero):not(.dogrun-hero):not(.top-hero) {
+  body:not(.ayu-detail-page) section:not(.page-hero):not(.bbq-hero):not(.restaurant-hero):not(.access-hero):not(.story-hero):not(.dogrun-hero):not(.top-hero):not(.aug-price-section) {
       margin: 40px auto !important;
       max-width: 1000px; 
   }
@@ -1566,4 +1590,1251 @@ section:not(.page-hero):not(.dogrun-hero) .hero-text p {
 @keyframes blinkDot {
   0% { opacity: 0.3; transform: scale(0.8); }
   100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 8px rgba(168, 230, 207, 0.8); }
+}
+
+/* ==========================================
+   鮎のつかみ取り
+   色数を絞り、深緑・橙・生成りで統一
+========================================== */
+
+:root {
+  --ayu-green: #315c45;
+  --ayu-green-dark: #1f3f31;
+  --ayu-orange: #b84f16;
+  --ayu-orange-soft: #f6e4d8;
+  --ayu-cream: #fff9f0;
+  --ayu-sand: #f1eadf;
+  --ayu-white: #ffffff;
+  --ayu-text: #2f332f;
+  --ayu-muted: #66706a;
+  --ayu-border: #ddd8cf;
+  --ayu-radius: 16px;
+  --ayu-shadow: 0 10px 28px rgba(31, 63, 49, 0.10);
+}
+
+/* 詳細ページでは共通の木目背景・ヘッダー用余白を解除 */
+body.ayu-detail-page {
+  padding-top: 0;
+  background-color: var(--ayu-cream);
+  background-image: none;
+  color: var(--ayu-text);
+}
+
+.ayu-page {
+  overflow: hidden;
+  background: var(--ayu-cream);
+}
+
+.ayu-container {
+  width: min(1100px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+/* 共通CSSの「全セクションを白いカード化」が鮎ページを壊さないように解除 */
+.ayu-page > section {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.ayu-page > .ayu-introduction,
+.ayu-page > .ayu-details,
+.ayu-page > .ayu-notes {
+  width: min(1100px, calc(100% - 40px)) !important;
+  max-width: 1100px !important;
+  margin-inline: auto !important;
+}
+
+.ayu-section-label {
+  margin: 0 0 10px;
+  color: var(--ayu-orange);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.ayu-page h2 {
+  margin: 0 0 28px;
+  color: var(--ayu-green-dark);
+  font-size: clamp(27px, 4vw, 42px);
+  line-height: 1.45;
+}
+
+.ayu-page p {
+  color: var(--ayu-text);
+  line-height: 1.9;
+}
+
+/* ------------------------------------------
+   トップページ用告知カード
+------------------------------------------ */
+.ayu-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  width: min(1180px, calc(100% - 40px)) !important;
+  max-width: 1180px !important;
+  margin: 60px auto !important;
+  overflow: hidden !important;
+  background: var(--ayu-white) !important;
+  border: 1px solid var(--ayu-border);
+  border-radius: 22px !important;
+  box-shadow: var(--ayu-shadow) !important;
+}
+
+.ayu-top__image {
+  position: relative;
+  min-height: 500px;
+}
+
+.ayu-top__image::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(180deg, rgba(31, 63, 49, 0.02), rgba(31, 63, 49, 0.22));
+  pointer-events: none;
+}
+
+.ayu-top__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ayu-top__badge {
+  position: absolute;
+  z-index: 1;
+  top: 22px;
+  left: 22px;
+  padding: 10px 18px;
+  color: var(--ayu-white);
+  background: var(--ayu-orange);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 5px 15px rgba(47, 51, 47, 0.18);
+}
+
+.ayu-top__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(34px, 5vw, 68px);
+}
+
+.ayu-top__eyecatch {
+  margin: 0 0 8px;
+  color: var(--ayu-orange);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.ayu-top__title {
+  margin: 0 0 22px;
+  color: var(--ayu-green-dark);
+  font-size: clamp(28px, 4vw, 46px);
+  line-height: 1.35;
+}
+
+.ayu-top__title span {
+  display: block;
+  margin-top: 6px;
+  color: var(--ayu-green);
+  font-size: 0.75em;
+}
+
+.ayu-top__description {
+  margin: 0 0 25px;
+  color: var(--ayu-text);
+  line-height: 1.9;
+}
+
+.ayu-top__info {
+  padding: 0;
+  margin: 0 0 30px;
+  list-style: none;
+  border-top: 1px solid var(--ayu-border);
+}
+
+.ayu-top__info li {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 15px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--ayu-border);
+}
+
+.ayu-top__info strong {
+  color: var(--ayu-green);
+}
+
+.ayu-top__info span {
+  color: var(--ayu-text);
+}
+
+/* ボタン */
+.ayu-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 14px 26px;
+  color: var(--ayu-white);
+  background: var(--ayu-orange);
+  border: 2px solid var(--ayu-orange);
+  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(184, 79, 22, 0.22);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ayu-button:hover {
+  background: #9f4211;
+  border-color: #9f4211;
+  box-shadow: 0 10px 24px rgba(159, 66, 17, 0.28);
+  transform: translateY(-2px);
+}
+
+.ayu-button:focus-visible {
+  outline: 3px solid rgba(184, 79, 22, 0.32);
+  outline-offset: 4px;
+}
+
+/* ------------------------------------------
+   詳細ページ：メインビジュアル
+------------------------------------------ */
+.ayu-page-hero {
+  position: relative;
+  min-height: 620px;
+  overflow: hidden !important;
+  background: var(--ayu-green-dark) !important;
+}
+
+.ayu-page-hero__image {
+  position: absolute;
+  inset: 0;
+}
+
+.ayu-page-hero__image::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(
+    90deg,
+    rgba(20, 48, 35, 0.88) 0%,
+    rgba(20, 48, 35, 0.58) 52%,
+    rgba(20, 48, 35, 0.20) 100%
+  );
+}
+
+.ayu-page-hero__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ayu-page-hero__overlay {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(1100px, calc(100% - 40px));
+  min-height: 620px;
+  margin-inline: auto;
+}
+
+.ayu-page-hero__badge {
+  align-self: flex-start;
+  margin: 0 0 20px;
+  padding: 10px 18px;
+  color: var(--ayu-white) !important;
+  background: var(--ayu-orange);
+  border-radius: 999px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.ayu-page-hero h1 {
+  max-width: 760px;
+  margin: 0;
+  color: var(--ayu-white);
+  font-size: clamp(38px, 7vw, 72px);
+  line-height: 1.25;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.35);
+}
+
+.ayu-page-hero h1 span {
+  display: block;
+  margin-top: 12px;
+  color: #ffe5cf;
+  font-size: 0.62em;
+}
+
+.ayu-page-hero__overlay > p:last-child {
+  margin-top: 25px;
+  color: var(--ayu-white);
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 700;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* 導入 */
+.ayu-introduction {
+  padding-block: 88px;
+  text-align: center;
+  background: var(--ayu-cream) !important;
+}
+
+.ayu-introduction p:not(.ayu-section-label) {
+  max-width: 760px;
+  margin: 0 auto 12px;
+}
+
+/* 体験の流れ */
+.ayu-flow {
+  padding-block: 88px;
+  background: var(--ayu-sand) !important;
+}
+
+.ayu-flow__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.ayu-flow-card {
+  position: relative;
+  padding: 38px 30px 32px;
+  background: var(--ayu-white);
+  border: 1px solid var(--ayu-border);
+  border-radius: var(--ayu-radius);
+  box-shadow: 0 7px 20px rgba(31, 63, 49, 0.07);
+}
+
+.ayu-flow-card__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 18px;
+  color: var(--ayu-white);
+  background: var(--ayu-green);
+  border-radius: 50%;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.ayu-flow-card h3 {
+  margin: 0 0 12px;
+  color: var(--ayu-green-dark);
+  font-size: 22px;
+}
+
+/* 開催概要 */
+.ayu-details {
+  padding-block: 88px;
+  background: var(--ayu-white) !important;
+}
+
+.ayu-details__list {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--ayu-border);
+  border-radius: var(--ayu-radius);
+}
+
+.ayu-details__list > div {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  border-bottom: 1px solid var(--ayu-border);
+}
+
+.ayu-details__list > div:last-child {
+  border-bottom: 0;
+}
+
+.ayu-details dt,
+.ayu-details dd {
+  padding: 22px 24px;
+}
+
+.ayu-details dt {
+  color: var(--ayu-green-dark);
+  background: #edf2ed;
+  font-weight: 700;
+}
+
+.ayu-details dd {
+  margin: 0;
+  color: var(--ayu-text);
+  background: var(--ayu-white);
+}
+
+.ayu-details dd strong {
+  color: var(--ayu-orange);
+  font-size: 22px;
+}
+
+.ayu-details dd small {
+  display: block;
+  margin-top: 7px;
+  color: var(--ayu-muted);
+  line-height: 1.7;
+}
+
+/* 持ち物 */
+.ayu-preparation {
+  padding-block: 88px;
+  background: var(--ayu-cream) !important;
+  border-top: 1px solid var(--ayu-border) !important;
+  border-bottom: 1px solid var(--ayu-border) !important;
+}
+
+.ayu-preparation__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+
+.ayu-preparation__item {
+  padding: 32px 26px;
+  text-align: center;
+  background: var(--ayu-white);
+  border: 1px solid var(--ayu-border);
+  border-radius: var(--ayu-radius);
+}
+
+.ayu-preparation__item > span {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 38px;
+}
+
+.ayu-preparation__item h3 {
+  margin: 0 0 10px;
+  color: var(--ayu-green-dark);
+}
+
+/* 注意事項 */
+.ayu-notes {
+  padding-block: 76px;
+  background: var(--ayu-white) !important;
+}
+
+.ayu-notes h2 {
+  font-size: clamp(25px, 3vw, 34px);
+}
+
+.ayu-notes ul {
+  padding: 26px 28px 26px 52px;
+  margin: 0;
+  background: #fff6ef;
+  border: 1px solid #ebc7ae;
+  border-left: 6px solid var(--ayu-orange);
+  border-radius: 12px;
+}
+
+.ayu-notes li {
+  margin-bottom: 10px;
+  color: var(--ayu-text);
+  line-height: 1.8;
+}
+
+.ayu-notes li:last-child {
+  margin-bottom: 0;
+}
+
+/* 予約・電話CTA */
+.ayu-reservation {
+  padding-block: 90px;
+  text-align: center;
+  background: var(--ayu-green-dark) !important;
+}
+
+.ayu-reservation h2,
+.ayu-reservation p {
+  color: var(--ayu-white) !important;
+}
+
+.ayu-reservation__label {
+  margin-bottom: 10px;
+  color: #ffd9bd !important;
+  font-weight: 700;
+}
+
+.ayu-reservation__buttons {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.ayu-button--phone {
+  min-width: 300px;
+  background: var(--ayu-orange);
+  border-color: var(--ayu-orange);
+}
+
+.ayu-reservation__notice {
+  margin-top: 20px;
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+/* スマートフォン */
+@media (max-width: 800px) {
+  .ayu-container,
+  .ayu-page > .ayu-introduction,
+  .ayu-page > .ayu-details,
+  .ayu-page > .ayu-notes {
+    width: min(100% - 28px, 1100px) !important;
+  }
+
+  .ayu-top {
+    grid-template-columns: 1fr;
+    width: min(100% - 28px, 1180px) !important;
+    margin-block: 35px !important;
+  }
+
+  .ayu-top__image {
+    min-height: 300px;
+  }
+
+  .ayu-top__content {
+    padding: 34px 24px;
+  }
+
+  .ayu-page-hero,
+  .ayu-page-hero__overlay {
+    min-height: 520px;
+  }
+
+  .ayu-page-hero__image::after {
+    background: rgba(20, 48, 35, 0.64);
+  }
+
+  .ayu-page-hero__overlay {
+    width: calc(100% - 28px);
+  }
+
+  .ayu-flow__grid,
+  .ayu-preparation__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ayu-details__list > div {
+    grid-template-columns: 1fr;
+  }
+
+  .ayu-details dt,
+  .ayu-details dd {
+    padding: 15px 18px;
+  }
+
+  .ayu-details dt {
+    padding-bottom: 8px;
+  }
+
+  .ayu-details dd {
+    padding-top: 8px;
+  }
+
+  .ayu-reservation__buttons {
+    flex-direction: column;
+  }
+
+  .ayu-button,
+  .ayu-button--phone {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .ayu-introduction,
+  .ayu-flow,
+  .ayu-details,
+  .ayu-preparation,
+  .ayu-reservation {
+    padding-block: 60px;
+  }
+
+  .ayu-notes {
+    padding-block: 56px;
+  }
+}
+
+
+/* 鮎詳細ページ：共通sectionルールより予約CTAを優先 */
+body.ayu-detail-page .ayu-page > section.ayu-reservation {
+  background-color: var(--ayu-green-dark) !important;
+  background-image: none !important;
+  color: var(--ayu-white) !important;
+}
+
+body.ayu-detail-page .ayu-page > section.ayu-reservation h2,
+body.ayu-detail-page .ayu-page > section.ayu-reservation p {
+  color: var(--ayu-white) !important;
+}
+
+body.ayu-detail-page .ayu-page > section.ayu-reservation .ayu-reservation__label {
+  color: #ffd9bd !important;
+}
+
+/* ========================================
+   鮎のつかみ取り：体験の流れ 背景画像
+======================================== */
+
+.ayu-flow-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 360px;
+  padding: 28px;
+  overflow: hidden;
+
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+
+  border: none;
+  border-radius: var(--ayu-radius);
+  box-shadow: 0 10px 28px rgba(31, 63, 49, 0.18);
+}
+
+/* 画像の上に暗いグラデーションを重ねる */
+.ayu-flow-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  content: "";
+
+  background: linear-gradient(
+    180deg,
+    rgba(15, 35, 26, 0.08) 0%,
+    rgba(15, 35, 26, 0.25) 45%,
+    rgba(15, 35, 26, 0.88) 100%
+  );
+}
+
+/* 各カードの背景画像 */
+.ayu-flow-card--01 {
+  background-image: url("images/ayu/2026ayu_3.JPG");
+}
+
+.ayu-flow-card--02 {
+  background-image: url("images/food1.jpg");
+}
+
+.ayu-flow-card--03 {
+  background-image: url("images/restaurant/restaurant.jpeg");
+}
+
+/* 番号 */
+.ayu-flow-card__number {
+  position: relative;
+  z-index: 1;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 54px;
+  height: 54px;
+  margin: 0;
+
+  color: #ffffff;
+  background: rgba(31, 63, 49, 0.9);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* 下部の文字部分 */
+.ayu-flow-card__content {
+  position: relative;
+  z-index: 1;
+}
+
+.ayu-flow-card .ayu-flow-card__content h3 {
+  margin: 0 0 10px;
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1.5;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.ayu-flow-card .ayu-flow-card__content p {
+  margin: 0;
+  color: #ffffff !important;
+  line-height: 1.75;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+/* ホバー時 */
+.ayu-flow-card {
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.ayu-flow-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 34px rgba(31, 63, 49, 0.24);
+}
+
+/* スマートフォン */
+@media screen and (max-width: 800px) {
+  .ayu-flow-card {
+    min-height: 320px;
+    padding: 24px;
+  }
+
+  .ayu-flow-card .ayu-flow-card__content h3 {
+    font-size: 22px;
+  }
+}
+
+/* ========================================
+   8月限定プラン・料金案内
+======================================== */
+
+/* =========================================================
+   8月限定プラン・料金案内
+   このCSSを style.css の末尾に追加してください。
+
+   ・下記のカラーカスタム変数を変更すると全体を調整できます
+========================================================= */
+
+.aug-price-section {
+    --aug-color-text: #34433f;
+    --aug-color-heading: #214f4a;
+    --aug-color-primary: #d75d35;
+    --aug-color-primary-dark: #a94326;
+    --aug-color-secondary: #24736f;
+    --aug-color-border: #d8e5df;
+    --aug-color-surface: #ffffff;
+    --aug-color-background: #f2f8f5;
+    --aug-color-highlight: #fff0cf;
+
+    padding: 56px 20px;
+    color: var(--aug-color-text);
+    background:
+        radial-gradient(circle at top left, rgba(91, 164, 151, .13), transparent 34%),
+        linear-gradient(180deg, #f3faf7 0%, #fff9ef 100%);
+}
+
+.aug-price-section--white {
+    background: #ffffff;
+}
+
+.aug-price-inner {
+    width: min(1080px, 100%);
+    margin: 0 auto;
+}
+
+.aug-price-badge {
+    display: table;
+    margin: 0 auto 14px;
+    padding: 7px 17px;
+    border: 1px solid rgba(255, 255, 255, .34);
+    border-radius: 999px;
+    color: #ffffff;
+    background: var(--aug-color-secondary);
+    box-shadow: 0 5px 14px rgba(36, 115, 111, .18);
+    font-weight: 700;
+    letter-spacing: .08em;
+}
+
+.aug-price-section .aug-price-title {
+    margin: 0 0 16px;
+    color: var(--aug-color-heading);
+    text-align: center;
+    font-size: clamp(1.55rem, 5vw, 2.15rem);
+    line-height: 1.5;
+}
+
+.aug-price-lead {
+    max-width: 760px;
+    margin: 0 auto 28px;
+    color: var(--aug-color-text);
+    text-align: center;
+    line-height: 1.9;
+}
+
+/* 8月8日〜17日の＋300円案内 */
+.aug-price-lead .aug-price-emphasis {
+    display: block;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    border: 1px solid #efc979;
+    border-left: 5px solid var(--aug-color-primary);
+    border-radius: 10px;
+    color: #8b3e25;
+    background: var(--aug-color-highlight);
+    box-shadow: 0 4px 12px rgba(130, 82, 34, .08);
+    font-weight: 700;
+    line-height: 1.65;
+}
+
+.aug-price-emphasis {
+    color: var(--aug-color-primary-dark);
+    font-weight: 700;
+}
+
+.aug-price-cards {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 28px;
+}
+
+.aug-price-card {
+    position: relative;
+    overflow: hidden;
+    padding: 20px 15px 18px;
+    border: 1px solid var(--card-border, #d8e5df);
+    border-top: 5px solid var(--card-accent, var(--aug-color-secondary));
+    border-radius: 15px;
+    background: var(--card-background, #ffffff);
+    box-shadow: 0 7px 18px rgba(50, 75, 68, .08);
+}
+
+.aug-price-card::after {
+    content: "";
+    position: absolute;
+    right: -26px;
+    bottom: -30px;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: var(--card-decoration, rgba(36, 115, 111, .08));
+    pointer-events: none;
+}
+
+/* カードごとの色分け */
+.aug-price-card:nth-child(1) {
+    --card-accent: #287a73;
+    --card-border: #bfddd7;
+    --card-background: #f3fbf9;
+    --card-decoration: rgba(40, 122, 115, .10);
+}
+
+.aug-price-card:nth-child(2) {
+    --card-accent: #3e78a3;
+    --card-border: #c7dcec;
+    --card-background: #f4f9fd;
+    --card-decoration: rgba(62, 120, 163, .10);
+}
+
+.aug-price-card:nth-child(3) {
+    --card-accent: #d36a3d;
+    --card-border: #edd0c2;
+    --card-background: #fff7f2;
+    --card-decoration: rgba(211, 106, 61, .10);
+}
+
+.aug-price-card:nth-child(4) {
+    --card-accent: #b0882d;
+    --card-border: #e7d8aa;
+    --card-background: #fffbef;
+    --card-decoration: rgba(176, 136, 45, .10);
+}
+
+.aug-price-card:nth-child(5) {
+    --card-accent: #7c668b;
+    --card-border: #ddd2e4;
+    --card-background: #faf7fc;
+    --card-decoration: rgba(124, 102, 139, .10);
+}
+
+.aug-price-card__number {
+    display: inline-grid;
+    place-items: center;
+    min-width: 34px;
+    height: 34px;
+    margin-bottom: 10px;
+    padding: 0 8px;
+    border-radius: 999px;
+    color: #ffffff;
+    background: var(--card-accent, var(--aug-color-secondary));
+    font-weight: 700;
+}
+
+.aug-price-card h3,
+.aug-price-card h4 {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 9px;
+    color: #293e39;
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+.aug-price-card p {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+    color: #4a5a56;
+    font-size: .91rem;
+    line-height: 1.75;
+}
+
+.aug-price-notice {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 27px 22px;
+    border: 1px solid #efc979;
+    border-top: 5px solid var(--aug-color-primary);
+    border-radius: 16px;
+    color: var(--aug-color-text);
+    background:
+        linear-gradient(135deg, #fffaf0 0%, #ffffff 72%);
+    text-align: center;
+    box-shadow: 0 7px 20px rgba(83, 52, 30, .09);
+}
+
+.aug-price-period {
+    display: table;
+    margin: 0 auto 12px;
+    padding: 7px 16px;
+    border-radius: 999px;
+    color: #ffffff;
+    background: var(--aug-color-primary);
+    font-weight: 700;
+}
+
+.aug-price-notice h3,
+.aug-price-notice h4 {
+    margin: 0 0 10px;
+    color: var(--aug-color-heading);
+    line-height: 1.55;
+}
+
+.aug-price-notice p {
+    margin: 0;
+    color: var(--aug-color-text);
+    line-height: 1.9;
+}
+
+.aug-price-button {
+    display: table;
+    margin: 25px auto 0;
+    padding: 13px 25px;
+    border: 1px solid var(--aug-color-secondary);
+    border-radius: 999px;
+    color: #ffffff;
+    background: var(--aug-color-secondary);
+    box-shadow: 0 6px 15px rgba(36, 115, 111, .18);
+    text-decoration: none;
+    font-weight: 700;
+    transition:
+        transform .2s ease,
+        background-color .2s ease,
+        box-shadow .2s ease;
+}
+
+.aug-price-button:hover {
+    color: #ffffff;
+    background: #195f5c;
+    box-shadow: 0 8px 18px rgba(36, 115, 111, .24);
+    transform: translateY(-2px);
+}
+
+.aug-price-button:focus-visible {
+    outline: 3px solid rgba(215, 93, 53, .32);
+    outline-offset: 3px;
+}
+
+/* =========================================================
+   料金専用ページ
+========================================================= */
+
+.aug-price-page-hero {
+    padding: 70px 20px 56px;
+    color: #ffffff;
+    background:
+        linear-gradient(rgba(24, 67, 63, .68), rgba(78, 45, 25, .60)),
+        url("images/ayu/2025ayu_2.JPG") center / cover no-repeat;
+    text-align: center;
+}
+
+.aug-price-page-hero .aug-price-badge {
+    background: #d75d35;
+}
+
+.aug-price-page-hero h1 {
+    margin: 0 0 14px;
+    color: #ffffff;
+    font-size: clamp(1.8rem, 7vw, 3rem);
+    line-height: 1.4;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, .38);
+}
+
+.aug-price-page-hero p {
+    margin: 0;
+    color: #ffffff;
+    line-height: 1.9;
+}
+
+.aug-price-table-box {
+    margin-top: 26px;
+    padding: 23px;
+    border: 1px solid var(--aug-color-border);
+    border-radius: 16px;
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(50, 75, 68, .08);
+}
+
+.aug-price-table-box h2,
+.aug-price-table-box h3 {
+    margin: 0 0 15px;
+    color: var(--aug-color-heading);
+    text-align: center;
+    line-height: 1.5;
+}
+
+.aug-price-table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aug-price-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.aug-price-table th,
+.aug-price-table td {
+    padding: 13px 12px;
+    border-right: 1px solid #dce8e3;
+    border-bottom: 1px solid #dce8e3;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.aug-price-table th:first-child,
+.aug-price-table td:first-child {
+    border-left: 1px solid #dce8e3;
+}
+
+.aug-price-table thead th {
+    border-top: 1px solid #dce8e3;
+    color: #ffffff;
+    background: var(--aug-color-secondary);
+}
+
+.aug-price-table thead th:first-child {
+    border-top-left-radius: 10px;
+}
+
+.aug-price-table thead th:last-child {
+    border-top-right-radius: 10px;
+}
+
+.aug-price-table tbody tr:nth-child(even) {
+    background: #f5faf8;
+}
+
+.aug-price-table td:first-child,
+.aug-price-table th:first-child {
+    text-align: left;
+    font-weight: 700;
+}
+
+.aug-price-table strong {
+    color: var(--aug-color-primary-dark);
+}
+
+.aug-price-notes {
+    margin: 20px 0 0;
+    padding: 18px 20px 18px 40px;
+    border-left: 5px solid #b0882d;
+    border-radius: 10px;
+    color: #4a534e;
+    background: #fffaf0;
+    line-height: 1.8;
+}
+
+.aug-price-notes li + li {
+    margin-top: 7px;
+}
+
+.aug-price-flow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+}
+
+.aug-price-flow__item {
+    padding: 19px;
+    border: 1px solid #c9ded8;
+    border-radius: 14px;
+    color: var(--aug-color-text);
+    background: linear-gradient(180deg, #f3fbf9 0%, #ffffff 100%);
+    text-align: center;
+    box-shadow: 0 5px 16px rgba(50, 75, 68, .07);
+}
+
+.aug-price-flow__item strong {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--aug-color-secondary);
+}
+
+@media (max-width: 900px) {
+    .aug-price-cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .aug-price-flow {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .aug-price-section {
+        padding: 46px 16px;
+    }
+
+    .aug-price-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .aug-price-card {
+        padding: 18px 16px;
+    }
+
+    .aug-price-table-box {
+        padding: 16px 12px;
+    }
+
+    .aug-price-notice {
+        padding: 22px 15px;
+    }
+
+    .aug-price-lead .aug-price-emphasis {
+        padding: 11px 13px;
+        text-align: left;
+    }
+}
+
+/* ========================================
+   8月料金表：スマホでは縦カード表示
+   横スクロールを使わず、1メニューずつ確認できます
+======================================== */
+@media screen and (max-width: 700px) {
+  .aug-price-table-scroll {
+    overflow-x: visible;
+  }
+
+  .aug-price-table {
+    width: 100%;
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .aug-price-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .aug-price-table tbody,
+  .aug-price-table tr,
+  .aug-price-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .aug-price-table tbody tr {
+    margin-bottom: 16px;
+    overflow: hidden;
+    border: 1px solid #d8e5df;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 5px 14px rgba(50, 75, 68, .07);
+  }
+
+  .aug-price-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .aug-price-table tbody tr:nth-child(even) {
+    background: #ffffff;
+  }
+
+  .aug-price-table td,
+  .aug-price-table td:first-child {
+    display: grid;
+    grid-template-columns: minmax(105px, 42%) 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 11px 13px;
+    border: 0;
+    border-bottom: 1px solid #e5eeea;
+    text-align: right;
+  }
+
+  .aug-price-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .aug-price-table td::before {
+    content: attr(data-label);
+    color: #52645f;
+    font-size: .82rem;
+    font-weight: 700;
+    line-height: 1.45;
+    text-align: left;
+  }
+
+  .aug-price-table td:first-child {
+    display: block;
+    padding: 13px 14px;
+    color: #ffffff;
+    background: #24736f;
+    font-size: .98rem;
+    font-weight: 700;
+    line-height: 1.55;
+    text-align: left;
+  }
+
+  .aug-price-table td:first-child::before {
+    content: none;
+  }
+
+  .aug-price-table td strong {
+    font-size: 1.05rem;
+  }
+
+  .aug-price-table-box {
+    padding: 18px 12px;
+  }
+
+  .aug-price-table-box .aug-price-lead {
+    margin-bottom: 18px;
+    text-align: left;
+  }
 }

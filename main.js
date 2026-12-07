@@ -45,7 +45,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     <li><a href="dogrun">ドッグラン</a></li>
                     <li><a href="story">こだわりとストーリー</a></li>
                     <li><a href="access">アクセス</a></li>
-                    <li style="margin-top: 24px; border-top: 1px dashed var(--color-main); padding-top: 24px;"><a href="simulation.html" style="color: var(--color-accent); font-weight: bold;">料金シミュレーション</a></li>
                 </ul>
             </nav>
         </header>
@@ -58,7 +57,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="footer-info">
                     <p>〒509-0511<br>岐阜県加茂郡七宗町神渕4183-4</p>
                     <p class="footer-tel">TEL: <a href="tel:0574461128">0574-46-1128</a></p>
-                    <p>営業時間: 10:00 ～ 15:00<br>定休日: 第二・第四火曜</p>
+                    <p>営業時間: 10:00 ～ 15:00<br>
+                        定休日: 第二・第四火曜<br>
+                        ※冬季（12月〜2月）は毎週火曜・水曜定休</p>
                 </div>
                 <div class="footer-link">
                     <a href="access.html" class="btn-access">アクセスを見る</a>

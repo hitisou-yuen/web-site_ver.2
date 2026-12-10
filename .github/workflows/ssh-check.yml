@@ -1,0 +1,47 @@
+name: Xserver SSH connection check
+on:
+  workflow_dispatch:
+    inputs:
+      host_fingerprint:
+        description: 'Trusted Xserver SHA256 host key fingerprint'
+        required: true
+        type: string
+permissions: {}
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify server identity and authenticate (no file transfer)
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+          HOST_FP: ${{ inputs.host_fingerprint }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$HOST_FP" =~ ^SHA256:[A-Za-z0-9+/]{43}$ ]] || { echo 'Invalid SHA256 fingerprint'; exit 1; }
+          [[ "$SSH_HOST" =~ ^[A-Za-z0-9.-]+$ && "$SSH_PORT" =~ ^[0-9]+$ && "$SSH_USER" =~ ^[A-Za-z0-9_-]+$ && -n "$SSH_PRIVATE_KEY" ]] || { echo 'Missing or invalid connection settings'; exit 1; }
+          work=$(mktemp -d)
+          trap 'ssh-agent -k >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          ssh-keyscan -T 10 -p "$SSH_PORT" -t ed25519,ecdsa,rsa "$SSH_HOST" > "$work/scanned" 2>/dev/null || { echo 'Host scan failed: check network and access restrictions'; exit 1; }
+          while IFS= read -r line; do
+            printf '%s\n' "$line" > "$work/candidate"
+            fp=$(ssh-keygen -lf "$work/candidate" -E sha256 2>/dev/null | awk '{print $2}') || continue
+            if [[ "$fp" == "$HOST_FP" ]]; then printf '%s\n' "$line" >> "$work/known_hosts"; fi
+          done < "$work/scanned"
+          [[ -s "$work/known_hosts" ]] || { echo 'Host fingerprint mismatch; refusing connection'; exit 1; }
+          echo 'Server identity verified'
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$work/key"
+          eval "$(ssh-agent -s)" >/dev/null
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$SSH_PASSPHRASE"' > "$work/askpass"
+          chmod 700 "$work/askpass"
+          DISPLAY=:0 SSH_ASKPASS="$work/askpass" SSH_ASKPASS_REQUIRE=force ssh-add "$work/key" </dev/null >/dev/null 2>&1 || { echo 'Private key or passphrase validation failed'; exit 1; }
+          unset SSH_PRIVATE_KEY SSH_PASSPHRASE
+          ssh -T -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o IdentitiesOnly=yes -i "$work/key" "$SSH_USER@$SSH_HOST" 'printf "SSH_CONNECTION_OK\\n"'
+          echo 'Connection test passed; no website files changed'

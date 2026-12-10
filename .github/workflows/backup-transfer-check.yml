@@ -66,17 +66,17 @@ jobs:
           chmod 700 "$backup"
           [[ "$(realpath "$backup")" == "$(realpath "$HOME")/.github-site-backups" ]] || exit 1
           # Check free space, with additional headroom; quota may still cause a safe failure.
-          need=$(du -sk "$root" | awk '{print $1}')
+          need=$(du -sk --exclude=old_site "$root" | awk '{print $1}')
           free=$(df -Pk "$backup" | awk 'END {print $4}')
           (( free > need + 102400 )) || { echo 'Insufficient backup space'; exit 1; }
           archive=$(mktemp "$backup/site-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX.tar.gz")
           trap 'rm -f -- "$archive" "$archive.sha256"' EXIT
-          tar -czf "$archive" -C "$root" .
+          tar --exclude=./old_site -czf "$archive" -C "$root" .
           gzip -t "$archive"
           tar -tzf "$archive" >/dev/null
           (cd "$backup" && sha256sum "${archive##*/}" > "${archive##*/}.sha256" && sha256sum -c "${archive##*/}.sha256")
           trap - EXIT
-          echo 'Backup archive integrity verified; archive retained outside document root'
+          echo 'Backup archive integrity verified; old_site excluded; archive retained outside document root'
           REMOTE
           # Atomically create a uniquely named file without overwriting any existing file.
           # Only clean up a regular file created for this run with the expected content.

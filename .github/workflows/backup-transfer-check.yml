@@ -88,14 +88,37 @@ jobs:
           [[ ! -e "$p" && ! -L "$p" ]]
           REMOTE
           }
+          url="https://hitisou-yuen.com/$name"
+          http_get() { curl --silent --show-error --max-time 20 --proto '=https' -H 'Cache-Control: no-cache, no-store' -H 'Pragma: no-cache' --output "$2" --write-out '%{http_code}' "$1"; }
+          # Record the response for this exact path before any file exists.
+          cleanup
+          baseline_code=$(http_get "$url?check=$(openssl rand -hex 8)" "$work/baseline")
+          [[ "$baseline_code" == 404 || "$baseline_code" == 410 || "$baseline_code" == 200 ]] || { echo "Unexpected pre-transfer HTTP status: $baseline_code"; exit 1; }
+          echo "Pre-transfer HTTP status: $baseline_code"
           trap 'rc=$?; if ! cleanup; then echo "Cleanup failed; inspect test file $name"; rc=1; fi; ssh-agent -k >/dev/null 2>&1 || true; rm -rf "$work"; exit "$rc"' EXIT
           printf '%s\n' "$token" | remote "bash -c 'set -euo pipefail; umask 022; set -C; cat > \"\$HOME/hitisou-yuen.com/public_html/$name\"'"
-          url="https://hitisou-yuen.com/$name"
-          curl --fail --silent --show-error --max-time 20 --proto '=https' --output "$work/response" "$url"
+          code=$(http_get "$url" "$work/response")
+          [[ "$code" == 200 ]]
           printf '%s\n' "$token" > "$work/expected"
           cmp "$work/expected" "$work/response"
           echo 'HTTPS transfer content verified'
           cleanup
-          code=$(curl --silent --show-error --max-time 20 --proto '=https' --output /dev/null --write-out '%{http_code}' "$url")
-          [[ "$code" == 404 || "$code" == 410 ]] || { echo "Unexpected HTTP status after cleanup: $code"; exit 1; }
+          echo 'Server-side test file absence verified'
+          missing_response() {
+            local code
+            code=$(http_get "$1" "$work/after") || return 1
+            # A cached test payload must never be accepted, regardless of status.
+            if cmp -s "$work/expected" "$work/after"; then echo "Test payload still served (HTTP $code)"; return 1; fi
+            if [[ "$code" == 404 || "$code" == 410 ]]; then return 0; fi
+            # Some sites return 200 for missing paths. Only accept an exact match to the pre-transfer response.
+            if [[ "$code" == 200 && "$baseline_code" == 200 ]] && cmp -s "$work/baseline" "$work/after"; then echo 'HTTP 200 matches pre-transfer missing-path response'; return 0; fi
+            echo "Unexpected post-cleanup HTTP response: $code"
+            return 1
+          }
+          verified=0
+          for attempt in 1 2 3 4; do
+            if missing_response "$url?check=$(openssl rand -hex 8)" && missing_response "$url"; then verified=1; break; fi
+            if [[ "$attempt" != 4 ]]; then sleep 5; fi
+          done
+          [[ "$verified" == 1 ]] || { echo 'Public removal not verified; server-side file is absent; investigate caching or fallback response'; exit 1; }
           echo 'Test file removed; backup retained; production files not overwritten'

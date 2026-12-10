@@ -1,0 +1,98 @@
+name: Xserver backup and transfer check
+on:
+  workflow_dispatch:
+    inputs:
+      host_fingerprint:
+        description: 'Trusted ED25519 SHA256 fingerprint from Xserver panel'
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: xserver-site-maintenance
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verify identity, back up site and test isolated file
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
+          HOST_FP: ${{ inputs.host_fingerprint }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$HOST_FP" =~ ^SHA256:[A-Za-z0-9+/]{43}$ ]] || { echo 'Invalid fingerprint'; exit 1; }
+          [[ "$SSH_HOST" == xs909424.xsrv.jp && "$SSH_USER" == xs909424 && "$SSH_PORT" == 10022 && -n "$SSH_PRIVATE_KEY" ]] || { echo 'Unexpected connection settings'; exit 1; }
+          work=$(mktemp -d)
+          trap 'ssh-agent -k >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          ssh-keyscan -T 10 -p "$SSH_PORT" -t ed25519 "$SSH_HOST" > "$work/scanned" 2>/dev/null
+          while IFS= read -r line; do
+            printf '%s\n' "$line" > "$work/candidate"
+            fp=$(ssh-keygen -lf "$work/candidate" -E sha256 2>/dev/null | awk '{print $2}') || continue
+            if [[ "$fp" == "$HOST_FP" ]]; then printf '%s\n' "$line" >> "$work/known_hosts"; fi
+          done < "$work/scanned"
+          [[ -s "$work/known_hosts" ]] || { echo 'Host fingerprint mismatch'; exit 1; }
+          printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > "$work/key"
+          eval "$(ssh-agent -s)" >/dev/null
+          printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$SSH_PASSPHRASE"' > "$work/askpass"
+          chmod 700 "$work/askpass"
+          DISPLAY=:0 SSH_ASKPASS="$work/askpass" SSH_ASKPASS_REQUIRE=force ssh-add "$work/key" </dev/null >/dev/null 2>&1
+          unset SSH_PRIVATE_KEY SSH_PASSPHRASE
+          opts=(-T -p "$SSH_PORT" -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$work/known_hosts" -o GlobalKnownHostsFile=/dev/null -o IdentitiesOnly=yes -i "$work/key")
+          remote() { ssh "${opts[@]}" "$SSH_USER@$SSH_HOST" "$@"; }
+          token=$(openssl rand -hex 16)
+          [[ "$token" =~ ^[0-9a-f]{32}$ ]]
+          name="github-transfer-check-$token.txt"
+          # Verify document root, then archive site outside the web root. No production overwrite.
+          remote 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          root="$HOME/hitisou-yuen.com/public_html"
+          backup="$HOME/.github-site-backups"
+          [[ -d "$root" && ! -L "$root" && -f "$root/index.html" && ! -L "$root/index.html" ]] || { echo 'Expected document root or index missing; stopping'; exit 1; }
+          [[ "$(realpath "$root")" == "$(realpath "$HOME")/hitisou-yuen.com/public_html" ]] || exit 1
+          [[ ! -L "$backup" ]] || exit 1
+          mkdir -p -m 700 "$backup"
+          chmod 700 "$backup"
+          [[ "$(realpath "$backup")" == "$(realpath "$HOME")/.github-site-backups" ]] || exit 1
+          # Check free space, with additional headroom; quota may still cause a safe failure.
+          need=$(du -sk "$root" | awk '{print $1}')
+          free=$(df -Pk "$backup" | awk 'END {print $4}')
+          (( free > need + 102400 )) || { echo 'Insufficient backup space'; exit 1; }
+          archive=$(mktemp "$backup/site-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX.tar.gz")
+          trap 'rm -f -- "$archive" "$archive.sha256"' EXIT
+          tar -czf "$archive" -C "$root" .
+          gzip -t "$archive"
+          tar -tzf "$archive" >/dev/null
+          (cd "$backup" && sha256sum "${archive##*/}" > "${archive##*/}.sha256" && sha256sum -c "${archive##*/}.sha256")
+          trap - EXIT
+          echo 'Backup archive integrity verified; archive retained outside document root'
+          REMOTE
+          # Atomically create a uniquely named file without overwriting any existing file.
+          # Only clean up a regular file created for this run with the expected content.
+          cleanup() { remote "bash -s -- $name $token" <<'REMOTE'
+          set -euo pipefail
+          [[ "$1" == "github-transfer-check-$2.txt" && "$2" =~ ^[0-9a-f]{32}$ ]] || exit 1
+          p="$HOME/hitisou-yuen.com/public_html/$1"
+          if [[ -f "$p" && ! -L "$p" ]] && [[ "$(cat -- "$p")" == "$2" ]]; then rm -- "$p"; fi
+          [[ ! -e "$p" && ! -L "$p" ]]
+          REMOTE
+          }
+          trap 'rc=$?; if ! cleanup; then echo "Cleanup failed; inspect test file $name"; rc=1; fi; ssh-agent -k >/dev/null 2>&1 || true; rm -rf "$work"; exit "$rc"' EXIT
+          printf '%s\n' "$token" | remote "bash -c 'set -euo pipefail; umask 022; set -C; cat > \"\$HOME/hitisou-yuen.com/public_html/$name\"'"
+          url="https://hitisou-yuen.com/$name"
+          curl --fail --silent --show-error --max-time 20 --proto '=https' --output "$work/response" "$url"
+          printf '%s\n' "$token" > "$work/expected"
+          cmp "$work/expected" "$work/response"
+          echo 'HTTPS transfer content verified'
+          cleanup
+          code=$(curl --silent --show-error --max-time 20 --proto '=https' --output /dev/null --write-out '%{http_code}' "$url")
+          [[ "$code" == 404 || "$code" == 410 ]] || { echo "Unexpected HTTP status after cleanup: $code"; exit 1; }
+          echo 'Test file removed; backup retained; production files not overwritten'

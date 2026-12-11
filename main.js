@@ -14,6 +14,13 @@ document.addEventListener('DOMContentLoaded', () => {
     initCarousel();
     initWeatherWidget();
     initBusinessStatus();
+    initSeasonalDisplay();
+    initNotices();
+    setInterval(() => {
+        initBusinessStatus();
+        initSeasonalDisplay();
+        initNotices();
+    }, 60000);
   });
   
   function renderGlobalComponents() {
@@ -45,7 +52,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     <li><a href="dogrun">ドッグラン</a></li>
                     <li><a href="story">こだわりとストーリー</a></li>
                     <li><a href="access">アクセス</a></li>
-                    <li style="margin-top: 24px; border-top: 1px dashed var(--color-main); padding-top: 24px;"><a href="simulation.html" style="color: var(--color-accent); font-weight: bold;">料金シミュレーション</a></li>
                 </ul>
             </nav>
         </header>
@@ -58,7 +64,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="footer-info">
                     <p>〒509-0511<br>岐阜県加茂郡七宗町神渕4183-4</p>
                     <p class="footer-tel">TEL: <a href="tel:0574461128">0574-46-1128</a></p>
-                    <p>営業時間: 10:00 ～ 15:00<br>定休日: 第二・第四火曜</p>
+                    <p>営業時間: 10:00 ～ 15:00<br>
+                        WEB予約来店最終14:00／ドッグラン9:00〜16:00（最終受付15:00）<br>
+                        定休日: 3〜7月・9〜11月は第2・第4火曜、8月は毎日営業、12〜2月は毎週火・水曜。12/31〜1/3休業。祝日の定休日は営業し翌暦日休業（追加振替なし）。</p>
                 </div>
                 <div class="footer-link">
                     <a href="access.html" class="btn-access">アクセスを見る</a>
@@ -75,8 +83,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (footerContainer) footerContainer.innerHTML = footerHTML;
   
     if (!document.getElementById('reservation-modal')) {
-        const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
-        const yyyy = tmr.getFullYear(); const mm = String(tmr.getMonth() + 1).padStart(2, '0'); const dd = String(tmr.getDate()).padStart(2, '0');
+        const tmr = japanDate(); tmr.setUTCDate(tmr.getUTCDate() + 1);
+        const yyyy = tmr.getUTCFullYear(); const mm = String(tmr.getUTCMonth() + 1).padStart(2, '0'); const dd = String(tmr.getUTCDate()).padStart(2, '0');
         const minDate = `${yyyy}-${mm}-${dd}`;
 
         const modalHTML = `
@@ -91,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <select id="res-plan" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; margin-bottom:16px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
                             <option value="釣り堀・お食事">釣り堀・お食事（店内・持ち帰り）</option>
                             <option value="レストラン">レストラン（お食事のみ）</option>
-                            <option value="手ぶらBBQ">手ぶらBBQ（1日3組限定）</option>
+                            <option value="手ぶらBBQ">手ぶらBBQ（1日3組限定・1月/2月休止）</option>
                         </select>
 
                         <div id="bbq-plan-options" style="display:none; margin-bottom:16px;">
@@ -122,22 +130,28 @@ document.addEventListener('DOMContentLoaded', () => {
                                     <option value="13:00">13:00</option>
                                     <option value="13:30">13:30</option>
                                     <option value="14:00">14:00</option>
-                                    <option value="14:30">14:30</option>
                                 </select>
                             </div>
                         </div>
 
                         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:16px; margin-bottom:16px;">
                             <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">大人</label>
-                                <input type="number" id="res-adult" min="1" value="2" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
+                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">大人（中学生以上）</label>
+                                <input type="number" id="res-adult" min="0" value="2" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
                             </div>
                             <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">子供</label>
+                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">子ども（1歳〜小学生）</label>
                                 <input type="number" id="res-child" min="0" value="0" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
                             </div>
                         </div>
                         
+                        <label for="res-infant">乳児（1歳未満・0歳）</label>
+                        <input type="number" id="res-infant" min="0" step="1" value="0" style="width:100%;height:50px;margin-bottom:16px;">
+                        <p id="res-order-note"></p>
+                        <label for="res-notes">その他・要望（任意）</label>
+                        <textarea id="res-notes" rows="3" style="width:100%;box-sizing:border-box;margin-bottom:16px;"></textarea>
+                        <p>WEB予約は日本時間の翌日から30日先まで。当日予約はお電話ください。</p>
+                        <p>送信時点では予約未確定です。店舗からの返信で確定します。</p>
                         <div id="dog-count-grid" style="display:none; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:16px; margin-bottom:16px;">
                             <div style="min-width: 0;">
                                 <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">わんちゃんの頭数</label>
@@ -159,7 +173,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 </summary>
                                 <div style="padding-top:12px; color:#555; line-height:1.6; border-top:1px dashed #ccc; margin-top:12px;">
                                     ・ご予約の変更・キャンセルは<strong>前日の15:00まで</strong>にお願いいたします。<br>
-                                    ・当日のキャンセルや無断キャンセルの場合、規定のキャンセル料（100%）が発生する場合がございます。<br>
+                                    <span id="res-bbq-policy" hidden>・BBQは前日15:00まで無料、それを過ぎるとキャンセル料100%です。<br></span>
                                     ・悪天候等で施設が休業となる場合は、キャンセル料は発生いたしません。<br>
                                     <small style="color:#A0522D; display:block; margin-top:8px;">※当日のご予約はお電話にて承ります。</small>
                                 </div>
@@ -170,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             </label>
                         </div>
 
-                        <button id="res-submit-btn" style="width:100%; max-width:100%; background:var(--color-accent); color:#fff; border:none; padding:16px; font-size:1.1rem; font-weight:bold; border-radius:50px; cursor:pointer; box-sizing: border-box; margin-bottom: 20px;">LINEで予約を送信する</button>
+                        <button id="res-submit-btn" style="width:100%; max-width:100%; background:var(--color-accent); color:#fff; border:none; padding:16px; font-size:1.1rem; font-weight:bold; border-radius:50px; cursor:pointer; box-sizing: border-box; margin-bottom: 20px;">LINEで予約リクエストを送信する</button>
                         <p id="res-error" style="color:#D96D2B; font-size:0.85rem; text-align:center; margin-top:12px; display:none;"></p>
                     </div>
                 </div>
@@ -233,12 +247,13 @@ document.addEventListener('DOMContentLoaded', () => {
             // ★追加：モーダルを開くたびに「明日」の日付を計算し直して、カレンダーの過去日をブロック
             const dateInput = document.getElementById('res-date');
             if (dateInput) {
-                const tmr = new Date();
-                tmr.setDate(tmr.getDate() + 1);
-                const yyyy = tmr.getFullYear();
-                const mm = String(tmr.getMonth() + 1).padStart(2, '0');
-                const dd = String(tmr.getDate()).padStart(2, '0');
+                const tmr = japanDate();
+                tmr.setUTCDate(tmr.getUTCDate() + 1);
+                const yyyy = tmr.getUTCFullYear();
+                const mm = String(tmr.getUTCMonth() + 1).padStart(2, '0');
+                const dd = String(tmr.getUTCDate()).padStart(2, '0');
                 dateInput.setAttribute('min', `${yyyy}-${mm}-${dd}`);
+                dateInput.max = SiteRules.addDays(SiteRules.today(), 30);
             }
 
             modal.classList.add('is-open');
@@ -253,105 +268,47 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function initSimpleReservation() {
-    // プランや日付の変更を監視する魔法
-    document.body.addEventListener('change', (e) => {
-        // 1. BBQプランと犬の入力欄の表示切替
-        if (e.target.id === 'res-plan') {
-            const bbqPlanOptions = document.getElementById('bbq-plan-options');
-            const dogCountGrid = document.getElementById('dog-count-grid');
-            if (bbqPlanOptions && dogCountGrid) {
-                const isBBQ = (e.target.value === '手ぶらBBQ');
-                bbqPlanOptions.style.display = isBBQ ? 'block' : 'none';
-                dogCountGrid.style.display = isBBQ ? 'grid' : 'none';
-            }
-        }
-
-        // ★追加：2. カレンダーで定休日を選んだら瞬時にブロックする！
-        if (e.target.id === 'res-date') {
-            const selectedDate = e.target.value;
-            const errorLabel = document.getElementById('res-error');
-            
-            // BusinessSettingsの休業日リストに、選んだ日付が入っているかチェック
-            if (BusinessSettings && BusinessSettings.fixedHolidays.includes(selectedDate)) {
-                e.target.value = ''; // 入力を強制的に空（リセット）にする
-                if (errorLabel) {
-                    errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。別の日をお選びください。";
-                    errorLabel.style.display = "block";
-                }
-            } else {
-                if (errorLabel) errorLabel.style.display = "none"; // 問題なければエラーを消す
-            }
-        }
+function initSimpleReservation() {
+    const fields = {};
+    ['plan', 'date', 'time', 'adult', 'child', 'infant', 'name', 'phone', 'dog', 'notes', 'policy'].forEach(key => {
+        fields[key] = document.getElementById('res-' + key);
     });
-
-    document.body.addEventListener('click', (e) => {
-        if (e.target.id === 'res-submit-btn') {
-            const plan = document.getElementById('modal-plan') ? document.getElementById('modal-plan').value : document.getElementById('res-plan').value;
-            const dateInput = document.getElementById('res-date');
-            const date = dateInput.value;
-            const minDate = dateInput.getAttribute('min');
-            const time = document.getElementById('res-time').value;
-            const adult = document.getElementById('res-adult').value;
-            const child = document.getElementById('res-child').value;
-            const name = document.getElementById('res-name').value;
-            const phone = document.getElementById('res-phone').value;
-            const policy = document.getElementById('res-policy').checked;
-            
-            const isBBQ = (plan === '手ぶらBBQ');
-            const bbqPlan = document.getElementById('res-bbq-plan') ? document.getElementById('res-bbq-plan').value : '';
-            const dog = document.getElementById('res-dog') ? document.getElementById('res-dog').value : 0;
-
-            const errorLabel = document.getElementById('res-error');
-            errorLabel.style.display = 'none';
-
-            // エラーチェック（バリデーション）
-            if (!date || date < minDate) { 
-                errorLabel.innerText = "明日以降の日付を選択してください。"; 
-                errorLabel.style.display = "block"; 
-                return; 
-            }
-            
-            // ★追加：万が一エラーをすり抜けて送信ボタンを押されても、ここで最終ブロック！
-            if (BusinessSettings && BusinessSettings.fixedHolidays.includes(date)) {
-                errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。"; 
-                errorLabel.style.display = "block"; 
-                return; 
-            }
-
-            if (!time) { errorLabel.innerText = "ご希望時間を選択してください。"; errorLabel.style.display = "block"; return; }
-            
-            if (isBBQ && !bbqPlan) { 
-                errorLabel.innerText = "BBQプランを選択してください。"; 
-                errorLabel.style.display = "block"; 
-                return; 
-            }
-
-            if (!name.trim() || !phone.trim()) { errorLabel.innerText = "お名前と電話番号を入力してください。"; errorLabel.style.display = "block"; return; }
-            if (!policy) { errorLabel.innerText = "キャンセルポリシーへの同意が必要です。"; errorLabel.style.display = "block"; return; }
-
-            // LINEへ送るメッセージの組み立て
-            let textMessage = `【七宗遊園 WEB予約リクエスト】\n■ 希望プラン: ${plan}\n`;
-            if (isBBQ) {
-                textMessage += `■ BBQコース: ${bbqPlan}\n`;
-            }
-            textMessage += `■ 希望日時: ${date} ${time}\n`;
-            
-            if (isBBQ && dog > 0) {
-                textMessage += `■ 人数: 大人${adult}名 / 子供${child}名 / わんちゃん${dog}頭\n`;
-            } else {
-                textMessage += `■ 人数: 大人${adult}名 / 子供${child}名\n`;
-            }
-            
-            textMessage += `■ 代表者名: ${name} 様\n■ 電話番号: ${phone}\n------------------------\n※上記の内容で予約をお願いします。`;
-
-            const encodedText = encodeURIComponent(textMessage);
-            const lineUrl = `https://line.me/R/oaMessage/@543grrmg/?${encodedText}`;
-            window.open(lineUrl, '_blank');
-        }
+    const course = document.getElementById('res-bbq-plan');
+    const error = document.getElementById('res-error');
+    const refresh = () => {
+        const bbq = fields.plan.value === '手ぶらBBQ';
+        document.getElementById('bbq-plan-options').style.display = bbq ? 'block' : 'none';
+        document.getElementById('dog-count-grid').style.display = bbq ? 'grid' : 'none';
+        document.getElementById('res-bbq-policy').hidden = !bbq;
+        course.disabled = !bbq;
+        fields.dog.disabled = !bbq;
+        if (!bbq) { course.value = ''; fields.dog.value = '0'; }
+        document.getElementById('res-order-note').textContent = bbq
+            ? '1歳以上は全員同一コースを注文してください。1歳未満は注文不要です。'
+            : fields.plan.value === 'レストラン' ? '1歳以上はセットメニュー注文必須、1歳未満は注文不要です。'
+            : '店内で食事をする場合、1歳以上はセットメニュー注文必須、1歳未満は注文不要です。';
+        fields.date.min = SiteRules.addDays(SiteRules.today(), 1);
+        fields.date.max = SiteRules.addDays(SiteRules.today(), 30);
+        const message = fields.date.value ? SiteRules.dateError(fields.plan.value, fields.date.value) : '';
+        fields.date.setCustomValidity(message);
+        error.textContent = message;
+        error.style.display = message ? 'block' : 'none';
+    };
+    fields.plan.addEventListener('change', refresh);
+    fields.date.addEventListener('change', refresh);
+    document.getElementById('res-submit-btn').addEventListener('click', () => {
+        const values = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
+        values.policy = fields.policy.checked;
+        values.course = course.value;
+        const message = SiteRules.reservationError(values);
+        error.textContent = message;
+        error.style.display = message ? 'block' : 'none';
+        if (message) return;
+        window.open('https://line.me/R/oaMessage/@543grrmg/?' + encodeURIComponent(SiteRules.message(values)), '_blank', 'noopener');
     });
+    refresh();
 }
-  
+
   function initStickyButtonToggle() {
       const stickyContainer = document.getElementById('sticky-btn-container');
       if (!stickyContainer) return;
@@ -558,12 +515,12 @@ async function initWeatherWidget() {
             return map[code] || { t: "晴時々曇", i: "⛅" };
         };
 
-        const now = new Date();
-        const currentHour = now.getHours();
+        const now = japanDate();
+        const currentHour = now.getUTCHours();
         
         // --- ★変更点：営業時間内かどうかでメッセージ表示を切り替える ---
         // 9:00〜16:59（17:00前）までは営業時間内とみなす
-        const isBusinessHours = (currentHour >= 9 && currentHour < 17);
+        const isBusinessHours = (currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isClosedDate(dateKey(now)) && !BusinessSettings.emergencyClose);
 
         // --- 2. 現在の天気を作成 ---
         const current = data.current_weather;
@@ -595,18 +552,18 @@ async function initWeatherWidget() {
 
         // --- 3. 1時間ごとの天気（★変更点：9:00〜17:00を表示、17時過ぎたら明日のデータにする） ---
         // 17時以降なら翌日、そうでなければ今日の日付文字列を作る
-        const targetDate = new Date();
-        if (!isBusinessHours && currentHour >= 17) {
-            targetDate.setDate(targetDate.getDate() + 1);
+        const targetDate = japanDate();
+        if (!isBusinessHours && currentHour >= BusinessSettings.closeHour) {
+            targetDate.setUTCDate(targetDate.getUTCDate() + 1);
         }
         
         // ★修正：世界標準時の時差バグを防ぐため、日本時間のまま文字列を作る
-        const yyyy = targetDate.getFullYear();
-        const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
-        const dd = String(targetDate.getDate()).padStart(2, '0');
+        const yyyy = targetDate.getUTCFullYear();
+        const mm = String(targetDate.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(targetDate.getUTCDate()).padStart(2, '0');
         const targetDateStr = `${yyyy}-${mm}-${dd}`;
 
-        const hourlyTitle = (currentHour >= 17) ? "🕒 明日の天気 (9:00-17:00)" : "🕒 今日の天気 (9:00-17:00)";
+        const hourlyTitle = (currentHour >= BusinessSettings.closeHour) ? "🕒 明日の天気 (10:00-15:00)" : "🕒 今日の天気 (10:00-15:00)";
 
         html += `<div class="weather-hourly-wrap step-animation" style="animation-delay: 0.1s;">
                     <div class="weather-sub-title">${hourlyTitle}</div>
@@ -619,7 +576,7 @@ async function initWeatherWidget() {
             const hourStr = timeData.substring(11, 13);
             const hourNum = parseInt(hourStr, 10);
 
-            if (dataDateStr === targetDateStr && hourNum >= 9 && hourNum <= 17) {
+            if (dataDateStr === targetDateStr && hourNum >= 10 && hourNum <= 15) {
                 const temp = Math.round(data.hourly.temperature_2m[i]);
                 const icon = getIcon(data.hourly.weathercode[i]).i;
                 html += `
@@ -668,51 +625,64 @@ async function initWeatherWidget() {
     }
 }
 
-// ========================================
-// ⚙️ 管理者用：定休日リスト（2027年2月末まで） ⚙️
-// ========================================
-const BusinessSettings = {
-    openHour: 10,
-    closeHour: 17,
-
-    // ★ 営業する日はリストから削除し、休む日はリストに追加しています
-    fixedHolidays: [
-        // --- 2026年：第2・第4火曜日 ---
-        "2026-05-26", "2026-06-09", "2026-06-23", "2026-07-14", 
-        // (7/28, 8/11, 8/25 は夏休み営業のためリストから削除しました)
-        "2026-09-08", 
-        // (9/22 は祝日のためリストから削除しました)
-        "2026-10-13", "2026-10-27", "2026-11-10", "2026-11-24",
-
-        // --- 年末年始休暇（12/31 〜 1/3） ---
-        "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
-
-        // --- 2026年12月〜2027年2月：毎週火・水曜日 ---
-        "2026-12-01", "2026-12-02", "2026-12-08", "2026-12-09", "2026-12-15", "2026-12-16", "2026-12-22", "2026-12-23", "2026-12-29", "2026-12-30",
-        "2027-01-05", "2027-01-06", "2027-01-12", "2027-01-13", "2027-01-19", "2027-01-20", "2027-01-26", "2027-01-27",
-        "2027-02-02", "2027-02-03", "2027-02-09", "2027-02-10", "2027-02-16", "2027-02-17", 
-        // (2/23 は祝日のためリストから削除しました)
-        "2027-02-24",
-
-        // --- 振替休日 ---
-        "2027-02-25"
-    ],
-
-    emergencyClose: false 
-};
-
+const BusinessSettings = { openHour: 10, closeHour: 15, emergencyClose: false };
+function japanDate(now = new Date()) { return new Date(now.getTime() + 32400000); }
+function dateKey(date) { return date.toISOString().slice(0, 10); }
+function isClosedDate(date) { return SiteRules.business(date).state !== 'open'; }
+function reservationDateError(plan, date) { return SiteRules.dateError(plan, date); }
+function initSeasonalDisplay() {
+    const month = japanDate().getUTCMonth() + 1;
+    document.querySelectorAll('[data-ayu-season]').forEach(element => {
+        element.hidden = month !== 7 && month !== 8;
+        element.style.display = element.hidden ? 'none' : '';
+    });
+    document.querySelectorAll('[data-bbq-winter]').forEach(element => { element.hidden = month !== 1 && month !== 2; });
+}
+function initNotices() {
+    document.getElementById('site-notices')?.remove();
+    const today = SiteRules.today();
+    const home = /\/(?:index(?:\.html)?)?$/.test(location.pathname);
+    const notices = SiteRules.activeNotices(today, home);
+    Object.entries(SiteConfig.exceptions).forEach(([date, exception]) => {
+        if (SiteRules.validDate(date) && date >= today && exception.state === 'closed') {
+            notices.push({ title: date + ' 臨時休業', body: exception.reason || '臨時休業いたします。' });
+        }
+    });
+    if (!notices.length) return;
+    const container = document.createElement('section');
+    container.id = 'site-notices';
+    container.className = 'site-notices';
+    container.setAttribute('aria-label', 'お知らせ');
+    notices.forEach(notice => {
+        const item = document.createElement('article');
+        const title = document.createElement('h2');
+        const body = document.createElement('p');
+        title.textContent = notice.title;
+        body.textContent = notice.body;
+        item.append(title, body);
+        const href = SiteRules.safeLink(notice.link);
+        if (href) {
+            const link = document.createElement('a');
+            link.href = href;
+            link.textContent = '詳しく見る';
+            item.append(link);
+        }
+        container.append(item);
+    });
+    document.getElementById('header-container').after(container);
+}
 // ▼ 営業ステータスを自動判定して表示する機能（手動リスト対応版）
 function initBusinessStatus() {
     const container = document.getElementById('business-status-container');
     if (!container) return;
 
-    const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinutes = now.getMinutes(); 
+    const now = japanDate();
+    const currentHour = now.getUTCHours();
+    const currentMinutes = now.getUTCMinutes(); 
     const timeFloat = currentHour + (currentMinutes / 60); 
     
     // 今日の日付を文字列にする（例："2026-05-15"）
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayStr = dateKey(now);
 
     let isOpen = false;
     let statusMessage = "";
@@ -722,8 +692,8 @@ function initBusinessStatus() {
         statusMessage = "本日は臨時休業です";
     } 
     // 2. 今日の日付が「定休日リスト」に入っているかチェック
-    else if (BusinessSettings.fixedHolidays.includes(todayStr)) {
-        statusMessage = "本日は定休日です";
+    else if (isClosedDate(todayStr)) {
+        statusMessage = SiteRules.business(todayStr).reason;
     } 
     // 3. 営業時間前のチェック
     else if (currentHour < BusinessSettings.openHour) {
@@ -736,8 +706,8 @@ function initBusinessStatus() {
     // 5. 営業中の表示
     else {
         isOpen = true;
-        if (timeFloat >= 14.5) {
-            statusMessage = "本日の釣り堀の受付は終了しました";
+        if (timeFloat > 14) {
+            statusMessage = "本日のWEB予約来店最終時刻（14:00）を過ぎました";
         } else {
             statusMessage = "ただいま営業中！";
         }
@@ -747,7 +717,8 @@ function initBusinessStatus() {
     container.innerHTML = `
         <div class="status-badge ${isOpen ? 'status-open' : 'status-closed'}">
             <div class="status-dot"></div>
-            <span>${statusMessage}</span>
+            <span></span>
         </div>
     `;
+    container.querySelector('span').textContent = statusMessage;
 }

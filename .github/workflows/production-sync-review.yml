@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, pathlib, subprocess, tempfile, re
+          import hashlib, pathlib, subprocess, tempfile, re, urllib.parse
           expected = {
               'dogrun.html':'020f19207f0f5f1cd18eda7215a39a096155d4c899d18df29f89d1f223b3c8a7',
               'fishing.html':'6f35600903eb6b88d44b6e3adc7f126a953b408f0d6f4a2d5b395626404c1c71',
@@ -39,14 +39,18 @@ jobs:
                   matched=False
                   for suffix in ['', '?sync-review=20261211', '?sync-review=2']:
                       url='https://hitisou-yuen.com/'+name+suffix
-                      result=subprocess.run(['curl','--fail','--silent','--show-error','--proto','=https','--max-time','25','-H','Cache-Control: no-cache','-H','Accept-Encoding: identity','--output',str(p),'--write-out','%{http_code} %{content_type}',url],capture_output=True,text=True)
+                      result=subprocess.run(['curl','--fail','--silent','--show-error','--location','--max-redirs','4','--proto','=https','--proto-redir','=https','--max-time','25','-H','Cache-Control: no-cache','-H','Accept-Encoding: identity','--output',str(p),'--write-out','%{http_code} %{content_type} %{url_effective}',url],capture_output=True,text=True)
                       if result.returncode!=0:
                           print('FETCH FAILED',name,result.returncode,result.stdout)
+                          continue
+                      final_url=result.stdout.split()[-1]
+                      if urllib.parse.urlsplit(final_url).hostname not in ('hitisou-yuen.com','www.hitisou-yuen.com'):
+                          print('REFUSED REDIRECT',name,final_url)
                           continue
                       data=p.read_bytes()
                       actual=hashlib.sha256(data).hexdigest()
                       print('LIVE RESPONSE',name,result.stdout,len(data),actual)
-                      if actual==sha:
+                      if result.stdout.startswith('200 ') and actual==sha:
                           matched=True
                           print('VERIFIED LIVE SOURCE',name)
                           break
@@ -115,6 +119,9 @@ jobs:
           s=s.replace('const tmr = new Date();','const tmr = japanDate();').replace('tmr.setDate(tmr.getDate() + 1);','tmr.setUTCDate(tmr.getUTCDate() + 1);').replace('tmr.getFullYear()','tmr.getUTCFullYear()').replace('tmr.getMonth()','tmr.getUTCMonth()').replace('tmr.getDate()','tmr.getUTCDate()')
           s=replace(s,'<option value="手ぶらBBQ">手ぶらBBQ（1日3組限定）</option>','<option value="手ぶらBBQ">手ぶらBBQ（1日3組限定・1月/2月休止）</option>\n                            <option value="鮎のつかみ取り">鮎のつかみ取り（7月/8月限定）</option>')
           write('main.js',s)
+          s=read('simulation.js')
+          s=replace(s,'methodGut: 420, methodGrill: 440','methodGut: 440, methodGrill: 480')
+          write('simulation.js',s)
           # Seasonal top card: preserve existing layout and verified photo, avoid linking to an unverified page.
           s=read('index.html')
           s=replace(s,'<!-- 鮎のつかみ取り体験：8月限定のため一時非表示（来年の夏に再開予定）','<!-- 鮎のつかみ取り体験：7・8月限定 -->')
@@ -154,7 +161,10 @@ jobs:
             ["dateKey(japanDate(new Date('2027-01-01T15:30:00Z')))","2027-01-02"]
           ];
           for (const [code,expected] of checks) assert.strictEqual(vm.runInContext(code,ctx),expected,code);
-          console.log('RULE TESTS PASSED',checks.length);
+          vm.runInContext(fs.readFileSync('simulation.js','utf8'),ctx);
+          assert.strictEqual(vm.runInContext('ReservationSystem.prices.A.methodGut',ctx),440);
+          assert.strictEqual(vm.runInContext('ReservationSystem.prices.A.methodGrill',ctx),480);
+          console.log('RULE TESTS PASSED',checks.length+2);
           JS
           git add -- index.html dogrun.html fishing.html restaurant.html main.js simulation.js style.css bbq.html
           git diff --cached --stat

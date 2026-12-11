@@ -2838,3 +2838,15 @@ body.ayu-detail-page .ayu-page > section.ayu-reservation .ayu-reservation__label
     text-align: left;
   }
 }
+.site-notices {
+    margin: 20px auto;
+    padding: 16px 24px;
+    max-width: 1100px;
+    box-sizing: border-box;
+    background: #fff3df;
+    border-left: 5px solid #a0522d;
+    color: #342c24;
+    overflow-wrap: anywhere;
+}
+.site-notices h2 { font-size: 1.1rem; }
+.site-notices p { white-space: pre-wrap; }

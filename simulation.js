@@ -9,8 +9,8 @@ const ReservationSystem = {
         isLoading: false, 
         
         // ★修正：使わないメニューを完全に削除し、adultRiceSetを追加しました
-        simA: { purpose: '', people: { adult: 0, child: 0 }, menus: { adultLunch: 0, adultSashimi: 0, adultRiceSet: 0, adultPotato: 0, adultYakiniku: 0, childKids: 0, childLight: 0 }, fish: { shioyaki: 0, gyoden: 0, karaage: 0 }, takeout: { rods: 0, fish: 0, method: '' } },
-        simB: { people: { adult: 0, child: 0, dog: 0 }, plan: '', drink: '' }
+        simA: { purpose: '', people: { adult: 0, child: 0, infant: 0 }, menus: { adultLunch: 0, adultSashimi: 0, adultRiceSet: 0, adultPotato: 0, adultYakiniku: 0, childKids: 0, childLight: 0 }, fish: { shioyaki: 0, gyoden: 0, karaage: 0 }, takeout: { rods: 0, fish: 0, method: '' } },
+        simB: { people: { adult: 0, child: 0, infant: 0, dog: 0 }, plan: '', drink: '' }
     },
 
     prices: {
@@ -120,8 +120,8 @@ const ReservationSystem = {
     startSimulation(flow) {
         this.state.flow = flow; this.state.step = 1; this.state.isLoading = false;
         // ★修正：開始時にもadultRiceSetを追加し、古いメニューを消去
-        this.state.simA = { purpose: '', people: { adult: 0, child: 0 }, menus: { adultLunch: 0, adultSashimi: 0, adultRiceSet: 0, adultPotato: 0, adultYakiniku: 0, childKids: 0, childLight: 0 }, fish: { shioyaki: 0, gyoden: 0, karaage: 0 }, takeout: { rods: 0, fish: 0, method: '' } };
-        this.state.simB = { people: { adult: 0, child: 0, dog: 0 }, plan: '', drink: '' };
+        this.state.simA = { purpose: '', people: { adult: 0, child: 0, infant: 0 }, menus: { adultLunch: 0, adultSashimi: 0, adultRiceSet: 0, adultPotato: 0, adultYakiniku: 0, childKids: 0, childLight: 0 }, fish: { shioyaki: 0, gyoden: 0, karaage: 0 }, takeout: { rods: 0, fish: 0, method: '' } };
+        this.state.simB = { people: { adult: 0, child: 0, infant: 0, dog: 0 }, plan: '', drink: '' };
         this.render();
     },
 
@@ -164,13 +164,14 @@ const ReservationSystem = {
 
         if (this.state.flow === 'A') {
             if (step === 1 && !sA.purpose) { this.showError('「持ち帰り」か「店内で食事」を選択してください。'); return false; }
-            if (step === 2 && sA.people.adult < 1) { this.showError('ご来場には、大人（中学生以上）1名以上の同伴が必要です。'); return false; }
+            if (step === 2 && sA.people.adult + sA.people.child + sA.people.infant < 1) { this.showError('合計1名以上を入力してください。'); return false; }
             if (step === 3) {
                 const totalPeople = sA.people.adult + sA.people.child;
                 if (sA.purpose === 'eat_in') {
                     // ★修正：エラーチェック用の足し算に adultRiceSet を追加
                     const adultMenus = sA.menus.adultLunch + sA.menus.adultRiceSet + sA.menus.adultSashimi + sA.menus.adultPotato + sA.menus.adultYakiniku;
                     if (adultMenus !== sA.people.adult) { this.showError(`大人は人数分（${sA.people.adult}名分）のオーダーが必要です。`); return false; }
+                    if (sA.menus.childKids + sA.menus.childLight !== sA.people.child) { this.showError('1歳以上のお子様も人数分のセット注文が必要です。'); return false; }
                     const baseFish = (sA.people.adult - sA.menus.adultYakiniku) * 2 + sA.people.child;
                     const totalFish = sA.fish.shioyaki + sA.fish.gyoden + sA.fish.karaage;
                     if (totalFish < baseFish) { this.showError(`お魚の調理方法の合計が「最低 ${baseFish} 匹以上」になるように選択してください。`); return false; }
@@ -182,7 +183,7 @@ const ReservationSystem = {
             }
         }
         if (this.state.flow === 'B') {
-            if (step === 1 && sB.people.adult < 1) { this.showError('ご来場には、おとな1名以上の同伴が必要です。'); return false; }
+            if (step === 1 && sB.people.adult + sB.people.child + sB.people.infant < 1) { this.showError('合計1名以上を入力してください。'); return false; }
             if (step === 2 && !sB.plan) { this.showError('ご希望のプランを1つ選択してください。'); return false; }
         }
         return true;
@@ -238,8 +239,9 @@ const ReservationSystem = {
             } else if (step === 2) {
                 html += `
                     <h4>ご来店人数</h4>
-                    ${this.createCounter('simA.people.adult', '大人', this.state.simA.people.adult)}
-                    ${this.createCounter('simA.people.child', 'お子さま(小学生以下)', this.state.simA.people.child)}
+                    ${this.createCounter('simA.people.adult', '大人（中学生以上）', this.state.simA.people.adult)}
+                    ${this.createCounter('simA.people.child', '子ども（1歳〜小学生）', this.state.simA.people.child)}
+                    ${this.createCounter('simA.people.infant', '乳児（1歳未満・注文不要）', this.state.simA.people.infant)}
                     <div class="sim-btn-group">
                         <button class="sim-btn-block sim-btn-secondary btn-prev">戻る</button>
                         <button class="sim-btn-block sim-btn-primary btn-next">次へ</button>
@@ -308,8 +310,9 @@ const ReservationSystem = {
             if (step === 1) {
                 html += `
                     <h4>BBQ ご来店人数</h4>
-                    ${this.createCounter('simB.people.adult', 'おとな', this.state.simB.people.adult)}
-                    ${this.createCounter('simB.people.child', 'こども', this.state.simB.people.child)}
+                    ${this.createCounter('simB.people.adult', '大人（中学生以上）', this.state.simB.people.adult)}
+                    ${this.createCounter('simB.people.child', '子ども（1歳〜小学生）', this.state.simB.people.child)}
+                    ${this.createCounter('simB.people.infant', '乳児（1歳未満・注文不要）', this.state.simB.people.infant)}
                     ${this.createCounter('simB.people.dog', 'わんちゃん', this.state.simB.people.dog)}
                     <div class="sim-btn-group">
                         <button class="sim-btn-block sim-btn-secondary btn-prev">最初に戻る</button>
@@ -437,6 +440,7 @@ const ReservationSystem = {
             }
         }
         
+        if (flow === 'B' && this.state.simB.people.dog > this.state.simB.people.adult) receiptHtml += '<p>犬の無料頭数を超えています。超過分の犬料金は別途必要です。以下の合計には含みません。店舗へお問い合わせください。</p>';
         let totalPeople = (flow === 'A') ? (this.state.simA.people.adult + this.state.simA.people.child) : (this.state.simB.people.adult + this.state.simB.people.child);
         const perPerson = totalPeople > 0 ? Math.round(total / totalPeople) : 0;
 

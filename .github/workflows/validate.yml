@@ -1,0 +1,12 @@
+name: Validate site without deployment
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node --check main.js && node --check simulation.js && node --check site-config.js && node --check site-rules.js
+      - run: node tests/rules.cjs
+      - run: node tests/simulation.cjs

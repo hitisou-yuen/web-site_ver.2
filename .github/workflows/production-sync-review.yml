@@ -33,11 +33,25 @@ jobs:
               'style.css':'d43c2c875fe6bd9493e4ad879558e3edf5ec3facd1a10ed8a4d2b1a3d75b3330',
           }
           with tempfile.TemporaryDirectory() as d:
+              unresolved=[]
               for name, sha in expected.items():
                   p=pathlib.Path(d)/name
-                  subprocess.run(['curl','--fail','--silent','--show-error','--proto','=https','--max-time','30','-H','Cache-Control: no-cache','--output',str(p),'https://hitisou-yuen.com/'+name],check=True)
-                  assert hashlib.sha256(p.read_bytes()).hexdigest()==sha, 'Live source mismatch: '+name
-                  print('VERIFIED LIVE SOURCE',name)
+                  matched=False
+                  for suffix in ['', '?sync-review=20261211', '?sync-review=2']:
+                      url='https://hitisou-yuen.com/'+name+suffix
+                      result=subprocess.run(['curl','--fail','--silent','--show-error','--proto','=https','--max-time','25','-H','Cache-Control: no-cache','-H','Accept-Encoding: identity','--output',str(p),'--write-out','%{http_code} %{content_type}',url],capture_output=True,text=True)
+                      if result.returncode!=0:
+                          print('FETCH FAILED',name,result.returncode,result.stdout)
+                          continue
+                      data=p.read_bytes()
+                      actual=hashlib.sha256(data).hexdigest()
+                      print('LIVE RESPONSE',name,result.stdout,len(data),actual)
+                      if actual==sha:
+                          matched=True
+                          print('VERIFIED LIVE SOURCE',name)
+                          break
+                  if not matched: unresolved.append(name)
+              if unresolved: raise SystemExit('No commit; live source mismatches: '+', '.join(unresolved))
               for name in expected:
                   pathlib.Path(name).write_bytes((pathlib.Path(d)/name).read_bytes())
           def read(p): return pathlib.Path(p).read_text(encoding='utf-8')
@@ -91,11 +105,10 @@ jobs:
           s=replace(s,'errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。別の日をお選びください。";','errorLabel.innerText = dateError;')
           s=replace(s,'if (BusinessSettings && BusinessSettings.fixedHolidays.includes(date)) {\n                errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。";','const dateError = reservationDateError(plan,date);\n            if (dateError) {\n                errorLabel.innerText = dateError;')
           s=replace(s,'else if (BusinessSettings.fixedHolidays.includes(todayStr))','else if (isClosedDate(todayStr))')
-          s=replace(s,'const todayStr = ${now.getFullYear()}','const todayStr = ${now.getFullYear()}') if False else s
           # Japan-local wall clock independent of client timezone.
           s=s.replace('const now = new Date();\n        const currentHour = now.getHours();','const now = japanDate();\n        const currentHour = now.getUTCHours();')
           s=s.replace('const now = new Date();\n    const currentHour = now.getHours();\n    const currentMinutes = now.getMinutes();','const now = japanDate();\n    const currentHour = now.getUTCHours();\n    const currentMinutes = now.getUTCMinutes();')
-          s=replace(s,'const todayStr = `\${now.getFullYear()}-\${String(now.getMonth() + 1).padStart(2, \'0\')}-\${String(now.getDate()).padStart(2, \'0\')}`;','const todayStr = dateKey(now);')
+          s=replace(s,'const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, \'0\')}-${String(now.getDate()).padStart(2, \'0\')}`;','const todayStr = dateKey(now);')
           s=replace(s,'(currentHour >= 9 && currentHour < 17)','(currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isClosedDate(dateKey(now)) && !BusinessSettings.emergencyClose)')
           s=s.replace('currentHour >= 17','currentHour >= BusinessSettings.closeHour').replace('9:00-17:00','10:00-15:00').replace('hourNum >= 9 && hourNum <= 17','hourNum >= 10 && hourNum <= 15')
           s=s.replace('const targetDate = new Date();','const targetDate = japanDate();').replace('targetDate.setDate(targetDate.getDate() + 1);','targetDate.setUTCDate(targetDate.getUTCDate() + 1);').replace('targetDate.getFullYear()','targetDate.getUTCFullYear()').replace('targetDate.getMonth()','targetDate.getUTCMonth()').replace('targetDate.getDate()','targetDate.getUTCDate()')

@@ -1,0 +1,151 @@
+name: Prepare current site and approved rules (review only)
+on:
+  push:
+    branches: [production-sync-review]
+    paths: ['.github/workflows/production-sync-review.yml']
+permissions:
+  contents: write
+concurrency:
+  group: production-sync-review
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/production-sync-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: production-sync-review
+      - name: Import verified live sources and prepare rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, pathlib, subprocess, tempfile, re
+          expected = {
+              'dogrun.html':'020f19207f0f5f1cd18eda7215a39a096155d4c899d18df29f89d1f223b3c8a7',
+              'fishing.html':'6f35600903eb6b88d44b6e3adc7f126a953b408f0d6f4a2d5b395626404c1c71',
+              'index.html':'773ab6d4950c4a96655da0c4e1411dc0d51af7d7d743a68d426f4bc72b7c3f7e',
+              'main.js':'7b7efd7e02c1ecd3d86e1e9f3cbcff86b157e1a89fcf955b18c29ecc3d997f95',
+              'restaurant.html':'19c5771461fd41ee78568f92e698cf9934078201880b4280f411a3a4109d0209',
+              'simulation.js':'00e7935458b802ed50f7a3aaaeb72e349cd721562ef87538970cfd4e54c57f14',
+              'style.css':'d43c2c875fe6bd9493e4ad879558e3edf5ec3facd1a10ed8a4d2b1a3d75b3330',
+          }
+          with tempfile.TemporaryDirectory() as d:
+              for name, sha in expected.items():
+                  p=pathlib.Path(d)/name
+                  subprocess.run(['curl','--fail','--silent','--show-error','--proto','=https','--max-time','30','-H','Cache-Control: no-cache','--output',str(p),'https://hitisou-yuen.com/'+name],check=True)
+                  assert hashlib.sha256(p.read_bytes()).hexdigest()==sha, 'Live source mismatch: '+name
+                  print('VERIFIED LIVE SOURCE',name)
+              for name in expected:
+                  pathlib.Path(name).write_bytes((pathlib.Path(d)/name).read_bytes())
+          def read(p): return pathlib.Path(p).read_text(encoding='utf-8')
+          def write(p,s): pathlib.Path(p).write_text(s,encoding='utf-8')
+          def replace(s,a,b):
+              assert s.count(a)==1, 'Expected unique source: '+a[:100]
+              return s.replace(a,b)
+          s=read('restaurant.html')
+          write('restaurant.html',replace(s,'令和8年産新米使用。',''))
+          s=read('main.js')
+          s=replace(s,'closeHour: 17,','closeHour: 15,')
+          # Preserve specifically recorded exceptions rather than silently losing them.
+          s=replace(s,'    emergencyClose: false','''    emergencyClose: false,
+              openExceptions: ["2026-07-28", "2026-08-11", "2026-08-25", "2026-09-22", "2027-02-23"]''')
+          pos=s.index('// ▼ 営業ステータスを自動判定')
+          helpers='''function japanDate(now = new Date()) {
+              return new Date(now.getTime() + 9 * 60 * 60 * 1000);
+          }
+          function dateKey(d) { return d.toISOString().slice(0, 10); }
+          function isClosedDate(date) {
+              if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return true;
+              const d = new Date(date + 'T00:00:00Z');
+              if (!Number.isFinite(d.getTime()) || dateKey(d) !== date) return true;
+              if (BusinessSettings.fixedHolidays.includes(date)) return true;
+              if (BusinessSettings.openExceptions.includes(date)) return false;
+              const m = d.getUTCMonth() + 1, day = d.getUTCDay();
+              return (m === 12 || m <= 2) ? (day === 2 || day === 3) :
+                  (day === 2 && [2,4].includes(Math.ceil(d.getUTCDate()/7)));
+          }
+          function seasonalError(plan, date) {
+              const m = Number(date.slice(5,7));
+              if (/BBQ/i.test(plan) && (m === 1 || m === 2)) return 'BBQは1月・2月休止です。';
+              if (/鮎|あゆ|つかみ取り|掴み取り/.test(plan) && m !== 7 && m !== 8) return '鮎のつかみ取りは7月・8月限定です。';
+              return '';
+          }
+          function reservationDateError(plan,date) {
+              if (!date) return '';
+              if (isClosedDate(date)) return '選択された日は定休日のため、ご予約いただけません。';
+              return seasonalError(plan,date);
+          }
+          function initSeasonalDisplay() {
+              const m = japanDate().getUTCMonth()+1;
+              document.querySelectorAll('[data-ayu-season]').forEach(e => { e.hidden = m !== 7 && m !== 8; e.style.display = e.hidden ? 'none' : ''; });
+          }
+          '''
+          s=s[:pos]+helpers+s[pos:]
+          s=replace(s,'    initBusinessStatus();','    initBusinessStatus();\n    initSeasonalDisplay();')
+          s=replace(s,"if (e.target.id === 'res-date') {\n            const selectedDate = e.target.value;", "if (e.target.id === 'res-date' || e.target.id === 'res-plan') {\n            const dateField = document.getElementById('res-date');\n            const selectedDate = dateField.value;\n            const planField = document.getElementById('modal-plan') || document.getElementById('res-plan');\n            const dateError = reservationDateError(planField.value, selectedDate);")
+          s=replace(s,'if (BusinessSettings && BusinessSettings.fixedHolidays.includes(selectedDate)) {','if (dateError) {')
+          s=replace(s,"e.target.value = ''; // 入力を強制的に空（リセット）にする","dateField.value = '';")
+          s=replace(s,'errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。別の日をお選びください。";','errorLabel.innerText = dateError;')
+          s=replace(s,'if (BusinessSettings && BusinessSettings.fixedHolidays.includes(date)) {\n                errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。";','const dateError = reservationDateError(plan,date);\n            if (dateError) {\n                errorLabel.innerText = dateError;')
+          s=replace(s,'else if (BusinessSettings.fixedHolidays.includes(todayStr))','else if (isClosedDate(todayStr))')
+          s=replace(s,'const todayStr = ${now.getFullYear()}','const todayStr = ${now.getFullYear()}') if False else s
+          # Japan-local wall clock independent of client timezone.
+          s=s.replace('const now = new Date();\n        const currentHour = now.getHours();','const now = japanDate();\n        const currentHour = now.getUTCHours();')
+          s=s.replace('const now = new Date();\n    const currentHour = now.getHours();\n    const currentMinutes = now.getMinutes();','const now = japanDate();\n    const currentHour = now.getUTCHours();\n    const currentMinutes = now.getUTCMinutes();')
+          s=replace(s,'const todayStr = `\${now.getFullYear()}-\${String(now.getMonth() + 1).padStart(2, \'0\')}-\${String(now.getDate()).padStart(2, \'0\')}`;','const todayStr = dateKey(now);')
+          s=replace(s,'(currentHour >= 9 && currentHour < 17)','(currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isClosedDate(dateKey(now)) && !BusinessSettings.emergencyClose)')
+          s=s.replace('currentHour >= 17','currentHour >= BusinessSettings.closeHour').replace('9:00-17:00','10:00-15:00').replace('hourNum >= 9 && hourNum <= 17','hourNum >= 10 && hourNum <= 15')
+          s=s.replace('const targetDate = new Date();','const targetDate = japanDate();').replace('targetDate.setDate(targetDate.getDate() + 1);','targetDate.setUTCDate(targetDate.getUTCDate() + 1);').replace('targetDate.getFullYear()','targetDate.getUTCFullYear()').replace('targetDate.getMonth()','targetDate.getUTCMonth()').replace('targetDate.getDate()','targetDate.getUTCDate()')
+          s=s.replace('const tmr = new Date();','const tmr = japanDate();').replace('tmr.setDate(tmr.getDate() + 1);','tmr.setUTCDate(tmr.getUTCDate() + 1);').replace('tmr.getFullYear()','tmr.getUTCFullYear()').replace('tmr.getMonth()','tmr.getUTCMonth()').replace('tmr.getDate()','tmr.getUTCDate()')
+          s=replace(s,'<option value="手ぶらBBQ">手ぶらBBQ（1日3組限定）</option>','<option value="手ぶらBBQ">手ぶらBBQ（1日3組限定・1月/2月休止）</option>\n                            <option value="鮎のつかみ取り">鮎のつかみ取り（7月/8月限定）</option>')
+          write('main.js',s)
+          # Seasonal top card: preserve existing layout and verified photo, avoid linking to an unverified page.
+          s=read('index.html')
+          s=replace(s,'<!-- 鮎のつかみ取り体験：8月限定のため一時非表示（来年の夏に再開予定）','<!-- 鮎のつかみ取り体験：7・8月限定 -->')
+          s=replace(s,'<section class="ayu-top" aria-labelledby="ayu-top-title">','<section class="ayu-top" data-ayu-season hidden style="display:none" aria-labelledby="ayu-top-title">')
+          s=replace(s,'8月限定・毎日受付','7・8月限定')
+          s=replace(s,'8月中は毎日受付!!','7・8月（定休日を除く）')
+          s=replace(s,'<a href="ayu.html" class="ayu-button">\n            鮎のつかみ取りについて詳しく見る\n            <span aria-hidden="true">→</span>\n          </a>','<button id="open-reservation-btn" type="button" class="ayu-button">WEBご予約</button>')
+          s=replace(s,'      </section>\n      -->','      </section>')
+          write('index.html',s)
+          s=read('bbq.html')
+          assert '</main>' in s
+          s=replace(s,'</main>','<p style="text-align:center">手ぶらBBQは1月・2月休止、3月〜12月営業です（定休日を除く）。</p>\n</main>')
+          write('bbq.html',s)
+          print('REVIEW SOURCES PREPARED')
+          PY
+          node --check main.js
+          node --check simulation.js
+          node <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const ctx=vm.createContext({document:{addEventListener(){}}});
+          vm.runInContext(fs.readFileSync('main.js','utf8'),ctx);
+          const checks=[
+            ["isClosedDate('2027-03-09')",true],
+            ["isClosedDate('2027-03-16')",false],
+            ["isClosedDate('2027-02-10')",true],
+            ["isClosedDate('2027-02-23')",false],
+            ["isClosedDate('2027-02-25')",true],
+            ["isClosedDate('2028-01-05')",true],
+            ["isClosedDate('2027-02-30')",true],
+            ["!!seasonalError('手ぶらBBQ','2027-01-10')",true],
+            ["!!seasonalError('手ぶらBBQ','2027-03-10')",false],
+            ["!!seasonalError('鮎のつかみ取り','2027-06-10')",true],
+            ["!!seasonalError('鮎のつかみ取り','2027-07-10')",false],
+            ["!!seasonalError('鮎のつかみ取り','2027-08-10')",false],
+            ["!!seasonalError('鮎のつかみ取り','2027-09-10')",true],
+            ["BusinessSettings.closeHour",15],
+            ["dateKey(japanDate(new Date('2027-01-01T15:30:00Z')))","2027-01-02"]
+          ];
+          for (const [code,expected] of checks) assert.strictEqual(vm.runInContext(code,ctx),expected,code);
+          console.log('RULE TESTS PASSED',checks.length);
+          JS
+          git add -- index.html dogrun.html fishing.html restaurant.html main.js simulation.js style.css bbq.html
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Prepare verified live source and approved seasonal business rules'
+          git push origin HEAD:refs/heads/production-sync-review

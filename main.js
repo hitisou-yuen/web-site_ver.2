@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCarousel();
     initWeatherWidget();
     initBusinessStatus();
+    initSeasonalDisplay();
   });
   
   function renderGlobalComponents() {
@@ -45,7 +46,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     <li><a href="dogrun">ドッグラン</a></li>
                     <li><a href="story">こだわりとストーリー</a></li>
                     <li><a href="access">アクセス</a></li>
-                    <li style="margin-top: 24px; border-top: 1px dashed var(--color-main); padding-top: 24px;"><a href="simulation.html" style="color: var(--color-accent); font-weight: bold;">料金シミュレーション</a></li>
                 </ul>
             </nav>
         </header>
@@ -58,7 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="footer-info">
                     <p>〒509-0511<br>岐阜県加茂郡七宗町神渕4183-4</p>
                     <p class="footer-tel">TEL: <a href="tel:0574461128">0574-46-1128</a></p>
-                    <p>営業時間: 10:00 ～ 15:00<br>定休日: 第二・第四火曜</p>
+                    <p>営業時間: 10:00 ～ 15:00<br>
+                        定休日: 第二・第四火曜<br>
+                        ※冬季（12月〜2月）は毎週火曜・水曜定休</p>
                 </div>
                 <div class="footer-link">
                     <a href="access.html" class="btn-access">アクセスを見る</a>
@@ -75,8 +77,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (footerContainer) footerContainer.innerHTML = footerHTML;
   
     if (!document.getElementById('reservation-modal')) {
-        const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
-        const yyyy = tmr.getFullYear(); const mm = String(tmr.getMonth() + 1).padStart(2, '0'); const dd = String(tmr.getDate()).padStart(2, '0');
+        const tmr = japanDate(); tmr.setUTCDate(tmr.getUTCDate() + 1);
+        const yyyy = tmr.getUTCFullYear(); const mm = String(tmr.getUTCMonth() + 1).padStart(2, '0'); const dd = String(tmr.getUTCDate()).padStart(2, '0');
         const minDate = `${yyyy}-${mm}-${dd}`;
 
         const modalHTML = `
@@ -91,7 +93,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         <select id="res-plan" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; margin-bottom:16px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
                             <option value="釣り堀・お食事">釣り堀・お食事（店内・持ち帰り）</option>
                             <option value="レストラン">レストラン（お食事のみ）</option>
-                            <option value="手ぶらBBQ">手ぶらBBQ（1日3組限定）</option>
+                            <option value="手ぶらBBQ">手ぶらBBQ（1日3組限定・1月/2月休止）</option>
+                            <option value="鮎のつかみ取り">鮎のつかみ取り（7月/8月限定）</option>
                         </select>
 
                         <div id="bbq-plan-options" style="display:none; margin-bottom:16px;">
@@ -233,11 +236,11 @@ document.addEventListener('DOMContentLoaded', () => {
             // ★追加：モーダルを開くたびに「明日」の日付を計算し直して、カレンダーの過去日をブロック
             const dateInput = document.getElementById('res-date');
             if (dateInput) {
-                const tmr = new Date();
-                tmr.setDate(tmr.getDate() + 1);
-                const yyyy = tmr.getFullYear();
-                const mm = String(tmr.getMonth() + 1).padStart(2, '0');
-                const dd = String(tmr.getDate()).padStart(2, '0');
+                const tmr = japanDate();
+                tmr.setUTCDate(tmr.getUTCDate() + 1);
+                const yyyy = tmr.getUTCFullYear();
+                const mm = String(tmr.getUTCMonth() + 1).padStart(2, '0');
+                const dd = String(tmr.getUTCDate()).padStart(2, '0');
                 dateInput.setAttribute('min', `${yyyy}-${mm}-${dd}`);
             }
 
@@ -268,15 +271,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         // ★追加：2. カレンダーで定休日を選んだら瞬時にブロックする！
-        if (e.target.id === 'res-date') {
-            const selectedDate = e.target.value;
+        if (e.target.id === 'res-date' || e.target.id === 'res-plan') {
+            const dateField = document.getElementById('res-date');
+            const selectedDate = dateField.value;
+            const planField = document.getElementById('modal-plan') || document.getElementById('res-plan');
+            const dateError = reservationDateError(planField.value, selectedDate);
             const errorLabel = document.getElementById('res-error');
             
             // BusinessSettingsの休業日リストに、選んだ日付が入っているかチェック
-            if (BusinessSettings && BusinessSettings.fixedHolidays.includes(selectedDate)) {
-                e.target.value = ''; // 入力を強制的に空（リセット）にする
+            if (dateError) {
+                dateField.value = '';
                 if (errorLabel) {
-                    errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。別の日をお選びください。";
+                    errorLabel.innerText = dateError;
                     errorLabel.style.display = "block";
                 }
             } else {
@@ -313,8 +319,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             
             // ★追加：万が一エラーをすり抜けて送信ボタンを押されても、ここで最終ブロック！
-            if (BusinessSettings && BusinessSettings.fixedHolidays.includes(date)) {
-                errorLabel.innerText = "選択された日は定休日のため、ご予約いただけません。"; 
+            const dateError = reservationDateError(plan,date);
+            if (dateError) {
+                errorLabel.innerText = dateError; 
                 errorLabel.style.display = "block"; 
                 return; 
             }
@@ -558,12 +565,12 @@ async function initWeatherWidget() {
             return map[code] || { t: "晴時々曇", i: "⛅" };
         };
 
-        const now = new Date();
-        const currentHour = now.getHours();
+        const now = japanDate();
+        const currentHour = now.getUTCHours();
         
         // --- ★変更点：営業時間内かどうかでメッセージ表示を切り替える ---
         // 9:00〜16:59（17:00前）までは営業時間内とみなす
-        const isBusinessHours = (currentHour >= 9 && currentHour < 17);
+        const isBusinessHours = (currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isClosedDate(dateKey(now)) && !BusinessSettings.emergencyClose);
 
         // --- 2. 現在の天気を作成 ---
         const current = data.current_weather;
@@ -595,18 +602,18 @@ async function initWeatherWidget() {
 
         // --- 3. 1時間ごとの天気（★変更点：9:00〜17:00を表示、17時過ぎたら明日のデータにする） ---
         // 17時以降なら翌日、そうでなければ今日の日付文字列を作る
-        const targetDate = new Date();
-        if (!isBusinessHours && currentHour >= 17) {
-            targetDate.setDate(targetDate.getDate() + 1);
+        const targetDate = japanDate();
+        if (!isBusinessHours && currentHour >= BusinessSettings.closeHour) {
+            targetDate.setUTCDate(targetDate.getUTCDate() + 1);
         }
         
         // ★修正：世界標準時の時差バグを防ぐため、日本時間のまま文字列を作る
-        const yyyy = targetDate.getFullYear();
-        const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
-        const dd = String(targetDate.getDate()).padStart(2, '0');
+        const yyyy = targetDate.getUTCFullYear();
+        const mm = String(targetDate.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(targetDate.getUTCDate()).padStart(2, '0');
         const targetDateStr = `${yyyy}-${mm}-${dd}`;
 
-        const hourlyTitle = (currentHour >= 17) ? "🕒 明日の天気 (9:00-17:00)" : "🕒 今日の天気 (9:00-17:00)";
+        const hourlyTitle = (currentHour >= BusinessSettings.closeHour) ? "🕒 明日の天気 (10:00-15:00)" : "🕒 今日の天気 (10:00-15:00)";
 
         html += `<div class="weather-hourly-wrap step-animation" style="animation-delay: 0.1s;">
                     <div class="weather-sub-title">${hourlyTitle}</div>
@@ -619,7 +626,7 @@ async function initWeatherWidget() {
             const hourStr = timeData.substring(11, 13);
             const hourNum = parseInt(hourStr, 10);
 
-            if (dataDateStr === targetDateStr && hourNum >= 9 && hourNum <= 17) {
+            if (dataDateStr === targetDateStr && hourNum >= 10 && hourNum <= 15) {
                 const temp = Math.round(data.hourly.temperature_2m[i]);
                 const icon = getIcon(data.hourly.weathercode[i]).i;
                 html += `
@@ -673,7 +680,7 @@ async function initWeatherWidget() {
 // ========================================
 const BusinessSettings = {
     openHour: 10,
-    closeHour: 17,
+    closeHour: 15,
 
     // ★ 営業する日はリストから削除し、休む日はリストに追加しています
     fixedHolidays: [
@@ -698,21 +705,51 @@ const BusinessSettings = {
         "2027-02-25"
     ],
 
-    emergencyClose: false 
+    emergencyClose: false,
+    openExceptions: ["2026-07-28", "2026-08-11", "2026-08-25", "2026-09-22", "2027-02-23"] 
 };
 
+function japanDate(now = new Date()) {
+    return new Date(now.getTime() + 9 * 60 * 60 * 1000);
+}
+function dateKey(d) { return d.toISOString().slice(0, 10); }
+function isClosedDate(date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return true;
+    const d = new Date(date + 'T00:00:00Z');
+    if (!Number.isFinite(d.getTime()) || dateKey(d) !== date) return true;
+    if (BusinessSettings.fixedHolidays.includes(date)) return true;
+    if (BusinessSettings.openExceptions.includes(date)) return false;
+    const m = d.getUTCMonth() + 1, day = d.getUTCDay();
+    return (m === 12 || m <= 2) ? (day === 2 || day === 3) :
+        (day === 2 && [2,4].includes(Math.ceil(d.getUTCDate()/7)));
+}
+function seasonalError(plan, date) {
+    const m = Number(date.slice(5,7));
+    if (/BBQ/i.test(plan) && (m === 1 || m === 2)) return 'BBQは1月・2月休止です。';
+    if (/鮎|あゆ|つかみ取り|掴み取り/.test(plan) && m !== 7 && m !== 8) return '鮎のつかみ取りは7月・8月限定です。';
+    return '';
+}
+function reservationDateError(plan,date) {
+    if (!date) return '';
+    if (isClosedDate(date)) return '選択された日は定休日のため、ご予約いただけません。';
+    return seasonalError(plan,date);
+}
+function initSeasonalDisplay() {
+    const m = japanDate().getUTCMonth()+1;
+    document.querySelectorAll('[data-ayu-season]').forEach(e => { e.hidden = m !== 7 && m !== 8; e.style.display = e.hidden ? 'none' : ''; });
+}
 // ▼ 営業ステータスを自動判定して表示する機能（手動リスト対応版）
 function initBusinessStatus() {
     const container = document.getElementById('business-status-container');
     if (!container) return;
 
-    const now = new Date();
-    const currentHour = now.getHours();
-    const currentMinutes = now.getMinutes(); 
+    const now = japanDate();
+    const currentHour = now.getUTCHours();
+    const currentMinutes = now.getUTCMinutes(); 
     const timeFloat = currentHour + (currentMinutes / 60); 
     
     // 今日の日付を文字列にする（例："2026-05-15"）
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const todayStr = dateKey(now);
 
     let isOpen = false;
     let statusMessage = "";
@@ -722,7 +759,7 @@ function initBusinessStatus() {
         statusMessage = "本日は臨時休業です";
     } 
     // 2. 今日の日付が「定休日リスト」に入っているかチェック
-    else if (BusinessSettings.fixedHolidays.includes(todayStr)) {
+    else if (isClosedDate(todayStr)) {
         statusMessage = "本日は定休日です";
     } 
     // 3. 営業時間前のチェック

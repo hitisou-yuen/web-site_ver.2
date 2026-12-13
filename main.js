@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <header class="global-header">
             <div class="header-inner">
                 <h1 class="header-logo font-mincho">
-                    <a href="index.html">七宗遊園
+                    <a href="/">七宗遊園
                     <div class="header-logo-image">
                         <img src="images/logo2.png" alt="七宗遊園" loading="lazy">
                     </div>
@@ -45,13 +45,13 @@ document.addEventListener('DOMContentLoaded', () => {
             
             <nav class="global-nav" id="global-nav">
                 <ul class="nav-list font-mincho">
-                    <li><a href="index">トップページ</a></li>
-                    <li><a href="fishing">釣り堀案内</a></li>
-                    <li><a href="restaurant">レストラン</a></li>
-                    <li><a href="bbq">BBQ（プレミアム）</a></li>
-                    <li><a href="dogrun">ドッグラン</a></li>
-                    <li><a href="story">こだわりとストーリー</a></li>
-                    <li><a href="access">アクセス</a></li>
+                    <li><a href="/">トップページ</a></li>
+                    <li><a href="/fishing">釣り堀案内</a></li>
+                    <li><a href="/restaurant">レストラン</a></li>
+                    <li><a href="/bbq">BBQ（プレミアム）</a></li>
+                    <li><a href="/dogrun">ドッグラン</a></li>
+                    <li><a href="/story">こだわりとストーリー</a></li>
+                    <li><a href="/access">アクセス</a></li>
                 </ul>
             </nav>
         </header>
@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         定休日: 3〜7月・9〜11月は第2・第4火曜、8月は毎日営業、12〜2月は毎週火・水曜。12/31〜1/3休業。祝日の定休日は営業し翌暦日休業（追加振替なし）。</p>
                 </div>
                 <div class="footer-link">
-                    <a href="access.html" class="btn-access">アクセスを見る</a>
+                    <a href="/access" class="btn-access">アクセスを見る</a>
                 </div>
                 <p class="footer-copyright">&copy; Hichiso Yuen All Rights Reserved.</p>
             </div>

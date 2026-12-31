@@ -841,127 +841,134 @@ function initCarousel() {
 // ▼ 七宗遊園の天気予報（現在・営業時間・1週間）を自動取得
 async function initWeatherWidget() {
     const weatherContainer = document.getElementById('weather-container');
-    if (!weatherContainer) return; 
+    if (!weatherContainer) return;
 
     const lat = 35.54;
     const lon = 137.12;
-    
-    // APIのURL（変更なし）
     const apiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo`;
+
+    const weatherSvg = (kind, size = 48) => {
+        if (kind === 'sunny') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="32" cy="32" r="13.5" fill="#F4A940"/><g stroke="#F4A940" stroke-width="3.6" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="13"/><line x1="32" y1="51" x2="32" y2="56"/><line x1="8" y1="32" x2="13" y2="32"/><line x1="51" y1="32" x2="56" y2="32"/><line x1="15" y1="15" x2="18.6" y2="18.6"/><line x1="45.4" y1="45.4" x2="49" y2="49"/><line x1="49" y1="15" x2="45.4" y2="18.6"/><line x1="18.6" y1="45.4" x2="15" y2="49"/></g></svg>`;
+        }
+        if (kind === 'partly') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="10" fill="#F4A940"/><path d="M21 47H46C50.8 47 54.5 43.2 54.5 38.4C54.5 33.9 51.2 30.2 46.8 29.7C45.4 24.1 40.3 20 34.3 20C27.2 20 21.5 25.7 21.4 32.7C17 33.2 13.5 36.9 13.5 41.3C13.5 44.5 16.8 47 21 47Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/></svg>`;
+        }
+        if (kind === 'cloudy') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 46H46.5C51.4 46 55.2 42.1 55.2 37.3C55.2 32.8 51.8 29.1 47.4 28.6C45.9 22.9 40.8 18.8 34.8 18.8C27.7 18.8 21.9 24.5 21.8 31.6C17.3 32.1 13.8 35.8 13.8 40.3C13.8 43.5 15.7 46 18 46Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/></svg>`;
+        }
+        if (kind === 'fog') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 37H46C50.4 37 54 33.5 54 29.2C54 25.1 51 21.8 47 21.4C45.7 16.3 41.1 12.5 35.6 12.5C29.1 12.5 23.9 17.7 23.8 24.1C19.8 24.6 16.6 28 16.6 32C16.6 34.8 17.2 37 18 37Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/><g stroke="#A8BCB0" stroke-width="3" stroke-linecap="round"><line x1="18" y1="45" x2="46" y2="45"/><line x1="23" y1="52" x2="41" y2="52"/></g></svg>`;
+        }
+        if (kind === 'snow') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 39H46C50.5 39 54.2 35.4 54.2 31C54.2 26.8 51.1 23.4 47 23C45.6 17.8 40.9 14 35.3 14C28.7 14 23.3 19.3 23.2 25.9C19.1 26.4 15.8 29.8 15.8 34C15.8 36.8 16.9 39 18 39Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/><circle cx="24" cy="47.5" r="3" fill="#6BA3C4"/><circle cx="34" cy="51.5" r="3" fill="#6BA3C4"/><circle cx="44" cy="47.5" r="3" fill="#6BA3C4"/></svg>`;
+        }
+        if (kind === 'storm') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 37H46C50.5 37 54.2 33.4 54.2 29C54.2 24.8 51.1 21.4 47 21C45.6 15.8 40.9 12 35.3 12C28.7 12 23.3 17.3 23.2 23.9C19.1 24.4 15.8 27.8 15.8 32C15.8 34.8 16.9 37 18 37Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/><path d="M35 39L28 49H34L31 57L41 46H35L38 39H35Z" fill="#F4A940"/></svg>`;
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 38H46C50.5 38 54.2 34.4 54.2 30C54.2 25.8 51.1 22.4 47 22C45.6 16.8 40.9 13 35.3 13C28.7 13 23.3 18.3 23.2 24.9C19.1 25.4 15.8 28.8 15.8 33C15.8 35.8 16.9 38 18 38Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/><path d="M24 44.5C24 44.5 21.2 48.4 21.2 50.3C21.2 51.9 22.4 53 24 53C25.6 53 26.8 51.9 26.8 50.3C26.8 48.4 24 44.5 24 44.5Z" fill="#6BA3C4"/><path d="M34.5 46.5C34.5 46.5 31.7 50.4 31.7 52.3C31.7 53.9 32.9 55 34.5 55C36.1 55 37.3 53.9 37.3 52.3C37.3 50.4 34.5 46.5 34.5 46.5Z" fill="#5B87A4"/><path d="M44.5 44.5C44.5 44.5 41.7 48.4 41.7 50.3C41.7 51.9 42.9 53 44.5 53C46.1 53 47.3 51.9 47.3 50.3C47.3 48.4 44.5 44.5 44.5 44.5Z" fill="#6BA3C4"/></svg>`;
+    };
 
     try {
         const response = await fetch(apiUrl);
         if (!response.ok) throw new Error('天気の取得に失敗');
         const data = await response.json();
-        
-        // --- 1. 天気コードを絵文字とテキストに変換する辞書 ---
-        const getIcon = (code) => {
+
+        const getInfo = (code) => {
             const map = {
-                0: { t: "快晴", i: "☀️" }, 1: { t: "晴れ", i: "🌤️" }, 2: { t: "一部曇り", i: "⛅" },
-                3: { t: "曇り", i: "☁️" }, 45: { t: "霧", i: "🌫️" }, 48: { t: "霧氷", i: "🌫️" },
-                51: { t: "小雨", i: "🌧️" }, 53: { t: "雨", i: "🌧️" }, 55: { t: "大雨", i: "🌧️" },
-                61: { t: "小雨", i: "☔" }, 63: { t: "雨", i: "☔" }, 65: { t: "大雨", i: "☔" },
-                71: { t: "小雪", i: "⛄" }, 73: { t: "雪", i: "⛄" }, 75: { t: "大雪", i: "⛄" },
-                95: { t: "雷雨", i: "⚡" }
+                0: { t: '快晴', k: 'sunny' }, 1: { t: '晴れ', k: 'sunny' }, 2: { t: '一部曇り', k: 'partly' },
+                3: { t: 'くもり', k: 'cloudy' }, 45: { t: '霧', k: 'fog' }, 48: { t: '霧氷', k: 'fog' },
+                51: { t: '小雨', k: 'rain' }, 53: { t: '雨', k: 'rain' }, 55: { t: '大雨', k: 'rain' },
+                61: { t: '小雨', k: 'rain' }, 63: { t: '雨', k: 'rain' }, 65: { t: '大雨', k: 'rain' },
+                71: { t: '小雪', k: 'snow' }, 73: { t: '雪', k: 'snow' }, 75: { t: '大雪', k: 'snow' },
+                95: { t: '雷雨', k: 'storm' }
             };
-            return map[code] || { t: "晴時々曇", i: "⛅" };
+            return map[code] || { t: '晴時々曇', k: 'partly' };
         };
 
         const now = japanDate();
         const currentHour = now.getUTCHours();
-        
-        // --- ★変更点：営業時間内かどうかでメッセージ表示を切り替える ---
-        // 9:00〜16:59（17:00前）までは営業時間内とみなす
         const isBusinessHours = (currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isClosedDate(dateKey(now)) && !BusinessSettings.emergencyClose);
 
-        // --- 2. 現在の天気を作成 ---
         const current = data.current_weather;
-        const currInfo = getIcon(current.weathercode);
+        const currInfo = getInfo(current.weathercode);
         const todayMax = Math.round(data.daily.temperature_2m_max[0]);
         const todayMin = Math.round(data.daily.temperature_2m_min[0]);
-        
+
         let html = `
-            <div class="weather-current step-animation" style="flex-direction: column; gap: 12px;">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 20px;">
-                    <div class="w-icon">${currInfo.i}</div>
-                    <div>
-                        <div class="w-desc">${currInfo.t} <span style="font-size:0.9rem; font-weight:normal; color:#666;">(${Math.round(current.temperature)}°C)</span></div>
-                        <div class="w-temps"><span class="t-max">最高 ${todayMax}°C</span> <span class="t-min">最低 ${todayMin}°C</span></div>
+            <div class="weather-current step-animation">
+                <div class="weather-hero-row">
+                    <div class="w-icon-badge">${weatherSvg(currInfo.k, 58)}</div>
+                    <div class="w-summary">
+                        <div class="w-temp-main">${Math.round(current.temperature)}<span>°C</span></div>
+                        <div class="w-desc">${currInfo.t}</div>
+                        <div class="w-temps">
+                            <span class="w-temp-pill is-max">高 ${todayMax}°</span>
+                            <span class="w-temp-pill is-min">低 ${todayMin}°</span>
+                        </div>
                     </div>
                 </div>
         `;
 
-        // 営業時間内のみメッセージを表示（getMessages関数は削除し、表示処理自体を条件分岐化）
         if (isBusinessHours) {
-            html += `
-                <div style="background-color: #FFF9F0; color: var(--color-accent); font-weight: bold; padding: 12px 16px; border-radius: 8px; font-size: 0.95rem; width: 100%;">
-                    大自然の中で思いっきりリフレッシュ！🌲
-                </div>
-            `;
+            html += `<div class="weather-bubble">大自然の中で思いっきりリフレッシュ！</div>`;
         }
-        
-        html += `</div>`; // .weather-currentを閉じる
+        html += `</div>`;
 
-        // --- 3. 1時間ごとの天気（★変更点：9:00〜17:00を表示、17時過ぎたら明日のデータにする） ---
-        // 17時以降なら翌日、そうでなければ今日の日付文字列を作る
         const targetDate = japanDate();
         if (!isBusinessHours && currentHour >= BusinessSettings.closeHour) {
             targetDate.setUTCDate(targetDate.getUTCDate() + 1);
         }
-        
-        // ★修正：世界標準時の時差バグを防ぐため、日本時間のまま文字列を作る
         const yyyy = targetDate.getUTCFullYear();
         const mm = String(targetDate.getUTCMonth() + 1).padStart(2, '0');
         const dd = String(targetDate.getUTCDate()).padStart(2, '0');
         const targetDateStr = `${yyyy}-${mm}-${dd}`;
-
-        const hourlyTitle = (currentHour >= BusinessSettings.closeHour) ? "🕒 明日の天気 (10:00-15:00)" : "🕒 今日の天気 (10:00-15:00)";
+        const hourlyTitle = (currentHour >= BusinessSettings.closeHour) ? '明日の天気（10:00〜15:00）' : '今日の天気（10:00〜15:00）';
 
         html += `<div class="weather-hourly-wrap step-animation" style="animation-delay: 0.1s;">
-                    <div class="weather-sub-title">${hourlyTitle}</div>
+                    <div class="weather-sub-title"><span class="weather-sub-dot"></span>${hourlyTitle}</div>
                     <div class="weather-hourly-scroll">`;
-        
-        // 取得したデータから、「ターゲット日」かつ「9時〜17時」のデータを抽出して表示
+
         for (let i = 0; i < data.hourly.time.length; i++) {
-            const timeData = data.hourly.time[i]; // 例: "2024-05-01T14:00"
+            const timeData = data.hourly.time[i];
             const dataDateStr = timeData.substring(0, 10);
             const hourStr = timeData.substring(11, 13);
             const hourNum = parseInt(hourStr, 10);
-
             if (dataDateStr === targetDateStr && hourNum >= 10 && hourNum <= 15) {
                 const temp = Math.round(data.hourly.temperature_2m[i]);
-                const icon = getIcon(data.hourly.weathercode[i]).i;
+                const info = getInfo(data.hourly.weathercode[i]);
                 html += `
                     <div class="hourly-item">
-                        <span class="hourly-time">${hourStr}:00</span>
-                        <span class="hourly-icon">${icon}</span>
-                        <span class="hourly-temp">${temp}°C</span>
+                        <span class="hourly-time">${hourNum}時</span>
+                        <span class="hourly-icon">${weatherSvg(info.k, 28)}</span>
+                        <span class="hourly-temp">${temp}°</span>
                     </div>`;
             }
         }
         html += `</div></div>`;
 
-        // --- 4. 1週間の天気を作成（変更なし） ---
-        const days = ["日", "月", "火", "水", "木", "金", "土"];
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
         html += `<div class="weather-hourly-wrap step-animation" style="animation-delay: 0.2s; margin-bottom: 0;">
-                    <div class="weather-sub-title">📅 週間予報</div>
+                    <div class="weather-sub-title"><span class="weather-sub-dot is-accent"></span>1週間の予報</div>
                     <div class="weather-daily-list">`;
-        
+
         for (let i = 0; i < 7; i++) {
-            const dateObj = new Date(data.daily.time[i]);
-            const dateStr = `${dateObj.getMonth() + 1}/${dateObj.getDate()}(${days[dateObj.getDay()]})`;
-            const displayDate = (i === 0) ? "今日" : (i === 1) ? "明日" : dateStr;
-            
+            const dateObj = new Date(data.daily.time[i] + 'T00:00:00Z');
+            const dateStr = `${dateObj.getUTCMonth() + 1}/${dateObj.getUTCDate()}(${days[dateObj.getUTCDay()]})`;
+            const displayDate = (i === 0) ? '今日' : (i === 1) ? '明日' : dateStr;
             const max = Math.round(data.daily.temperature_2m_max[i]);
             const min = Math.round(data.daily.temperature_2m_min[i]);
-            const icon = getIcon(data.daily.weathercode[i]).i;
-            
+            const info = getInfo(data.daily.weathercode[i]);
             html += `
-                <div class="daily-item">
+                <div class="daily-item${i === 0 ? ' is-today' : ''}">
                     <div class="daily-date">${displayDate}</div>
-                    <div class="daily-icon">${icon}</div>
-                    <div class="daily-temps">
-                        <span class="t-max">${max}°</span> / <span class="t-min">${min}°</span>
+                    <div class="daily-right">
+                        <div class="daily-icon">${weatherSvg(info.k, 24)}</div>
+                        <div class="daily-temps">
+                            <span class="t-max">${max}°</span>
+                            <span class="t-sep">/</span>
+                            <span class="t-min">${min}°</span>
+                        </div>
                     </div>
                 </div>`;
         }
@@ -971,9 +978,9 @@ async function initWeatherWidget() {
         weatherContainer.innerHTML = html;
 
     } catch (error) {
-        console.error("Weather Fetch Error:", error);
+        console.error('Weather Fetch Error:', error);
         weatherContainer.classList.remove('weather-loading');
-        weatherContainer.innerHTML = `<p class="weather-error">現在、お天気データを取得できません。<br>外の空気を吸って確かめてみましょう！🌲</p>`;
+        weatherContainer.innerHTML = `<p class="weather-error">現在、お天気データを取得できません。<br>外の空気を吸って確かめてみましょう！</p>`;
     }
 }
 

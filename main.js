@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initBusinessStatus();
     initSeasonalDisplay();
     initNotices();
+    initSectionNav();
     setInterval(() => {
         initBusinessStatus();
         initSeasonalDisplay();
@@ -24,8 +25,27 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   
   function renderGlobalComponents() {
+    const path = (location.pathname || '/').replace(/\/index(?:\.html)?$/, '/').replace(/\.html$/, '');
+    const navItems = [
+        { href: '/', label: 'トップページ', icon: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/>' },
+        { href: '/fishing', label: '釣り堀案内', icon: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/>' },
+        { href: '/restaurant', label: 'レストラン', icon: '<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M16 3v18M16 3c2.5 0 4 2 4 5s-1.5 5-4 5"/>' },
+        { href: '/bbq', label: '手ぶらBBQ', icon: '<path d="M12 3c2 3 4 5 4 8a4 4 0 1 1-8 0c0-3 2-5 4-8z"/><path d="M5 19h14"/>' },
+        { href: '/dogrun', label: 'ドッグラン', icon: '<circle cx="8" cy="9" r="1.8"/><circle cx="16" cy="9" r="1.8"/><circle cx="5.5" cy="13.5" r="1.6"/><circle cx="18.5" cy="13.5" r="1.6"/><path d="M8.5 17.5c0-2 1.5-3.5 3.5-3.5s3.5 1.5 3.5 3.5c0 1.4-1.2 2-3.5 2s-3.5-.6-3.5-2z"/>' },
+        { href: '/story', label: 'こだわりとストーリー', icon: '<path d="M12 20c4-3 7-7 7-11a4 4 0 0 0-7-2.6A4 4 0 0 0 5 9c0 4 3 8 7 11z"/>' },
+        { href: '/access', label: 'アクセス・基本情報', icon: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.2"/>' }
+    ];
+    const navLinksHTML = navItems.map(item => {
+        const isCurrent = (item.href === '/' && (path === '' || path === '/')) || (item.href !== '/' && path.endsWith(item.href));
+        return `<li><a href="${item.href}" class="${isCurrent ? 'is-current' : ''}">
+            <span class="nav-item-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${item.icon}</svg></span>
+            <span class="nav-item-label">${item.label}</span>
+            <svg class="nav-item-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </a></li>`;
+    }).join('');
+
     const headerHTML = `
-        <header class="global-header">
+        <header class="global-header" id="global-header">
             <div class="header-inner">
                 <h1 class="header-logo font-mincho">
                     <a href="/">七宗遊園
@@ -35,7 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     </a>
                 </h1>
                 <div class="header-actions">
-                    <button class="hamburger-btn" id="hamburger-btn" aria-label="メニューを開閉する">
+                    <button type="button" id="header-reserve-btn" class="header-quick-reserve">WEB予約</button>
+                    <button type="button" class="hamburger-btn" id="hamburger-btn" aria-label="メニューを開閉する" aria-expanded="false">
                         <span class="hamburger-line"></span>
                         <span class="hamburger-line"></span>
                         <span class="hamburger-line"></span>
@@ -43,16 +64,25 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
             </div>
             
-            <nav class="global-nav" id="global-nav">
+            <div class="nav-overlay" id="nav-overlay"></div>
+            <nav class="global-nav" id="global-nav" aria-label="メインメニュー">
+                <div class="nav-drawer-head">
+                    <span class="nav-drawer-kicker">MENU</span>
+                    <span class="nav-drawer-title">七宗遊園</span>
+                </div>
                 <ul class="nav-list font-mincho">
-                    <li><a href="/">トップページ</a></li>
-                    <li><a href="/fishing">釣り堀案内</a></li>
-                    <li><a href="/restaurant">レストラン</a></li>
-                    <li><a href="/bbq">BBQ（プレミアム）</a></li>
-                    <li><a href="/dogrun">ドッグラン</a></li>
-                    <li><a href="/story">こだわりとストーリー</a></li>
-                    <li><a href="/access">アクセス</a></li>
+                    ${navLinksHTML}
                 </ul>
+                <div class="nav-drawer-cta">
+                    <button type="button" class="nav-cta-reserve" data-open-reserve-from-nav>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        <span>WEBご予約（簡単1分）</span>
+                    </button>
+                    <a href="tel:0574461128" class="nav-cta-tel">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.6 2.81.72A2 2 0 0 1 22 16.92z"/></svg>
+                        <span>当日予約・お電話：0574-46-1128</span>
+                    </a>
+                </div>
             </nav>
         </header>
     `;
@@ -61,11 +91,11 @@ document.addEventListener('DOMContentLoaded', () => {
         <footer class="global-footer">
             <div class="footer-inner">
                 <h2 class="footer-logo font-mincho">七宗遊園</h2>
-                <div class="footer-info">
-                    <p>〒509-0511<br>岐阜県加茂郡七宗町神渕4183-4</p>
-                    <p class="footer-tel">TEL: <a href="tel:0574461128">0574-46-1128</a></p>
-                    <p>営業時間: 10:00 ～ 15:00<br>
-                        WEB予約来店最終14:00／ドッグラン9:00〜16:00（最終受付15:00）<br>
+                <div class="footer-card">
+                    <p class="footer-address">〒509-0511 岐阜県加茂郡七宗町神渕4183-4</p>
+                    <p class="footer-tel"><a href="tel:0574461128">0574-46-1128</a></p>
+                    <p class="footer-hours">営業時間: 10:00 ～ 15:00（WEB予約来店最終14:00）<br>
+                        ドッグラン: 9:00〜16:00（最終受付15:00）<br>
                         定休日: 3〜7月・9〜11月は第2・第4火曜、8月は毎日営業、12〜2月は毎週火・水曜。12/31〜1/3休業。祝日の定休日は営業し翌暦日休業（追加振替なし）。</p>
                 </div>
                 <div class="footer-link">
@@ -309,20 +339,43 @@ document.addEventListener('DOMContentLoaded', () => {
 }
   
   function initHamburgerMenu() {
+    const header = document.getElementById('global-header');
     const hamburgerBtn = document.getElementById('hamburger-btn');
     const globalNav = document.getElementById('global-nav');
+    const overlay = document.getElementById('nav-overlay');
+    if (header) {
+        const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 18);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    }
     if (!hamburgerBtn || !globalNav) return;
+    const closeNav = () => {
+        hamburgerBtn.classList.remove('is-active');
+        hamburgerBtn.setAttribute('aria-expanded', 'false');
+        globalNav.classList.remove('is-active');
+        if (overlay) overlay.classList.remove('is-active');
+        document.body.style.overflow = '';
+    };
     hamburgerBtn.addEventListener('click', function() {
-        this.classList.toggle('is-active');
-        globalNav.classList.toggle('is-active');
-        document.body.style.overflow = this.classList.contains('is-active') ? 'hidden' : '';
+        const willOpen = !this.classList.contains('is-active');
+        this.classList.toggle('is-active', willOpen);
+        this.setAttribute('aria-expanded', String(willOpen));
+        globalNav.classList.toggle('is-active', willOpen);
+        if (overlay) overlay.classList.toggle('is-active', willOpen);
+        document.body.style.overflow = willOpen ? 'hidden' : '';
     });
-    globalNav.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => {
-            hamburgerBtn.classList.remove('is-active');
-            globalNav.classList.remove('is-active');
-            document.body.style.overflow = '';
+    if (overlay) overlay.addEventListener('click', closeNav);
+    globalNav.querySelectorAll('a').forEach(link => link.addEventListener('click', closeNav));
+    const navReserve = globalNav.querySelector('[data-open-reserve-from-nav]');
+    if (navReserve) {
+        navReserve.addEventListener('click', () => {
+            closeNav();
+            const openBtn = document.getElementById('header-reserve-btn');
+            if (openBtn) openBtn.click();
         });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && globalNav.classList.contains('is-active')) closeNav();
     });
   }
   
@@ -354,9 +407,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function initModalLogic() {
     const modal = document.getElementById('reservation-modal');
     if (!modal) return;
+    const presetPlanByPage = () => {
+        const planSelect = document.getElementById('res-plan');
+        if (!planSelect) return;
+        const p = (location.pathname || '').toLowerCase();
+        if (p.includes('bbq')) planSelect.value = '手ぶらBBQ';
+        else if (p.includes('restaurant')) planSelect.value = 'レストラン';
+        else if (p.includes('fishing')) planSelect.value = '釣り堀・お食事';
+    };
     document.body.addEventListener('click', (e) => {
         if (e.target.closest('#open-reservation-btn') || e.target.closest('#header-reserve-btn') || e.target.closest('#bottom-reservation-btn') || e.target.closest('#sticky-reservation-btn')) { 
             e.preventDefault();
+            presetPlanByPage();
             modal.dispatchEvent(new CustomEvent('reservation-modal-open'));
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
@@ -665,21 +727,24 @@ function initSimpleReservation() {
       const stickyContainer = document.getElementById('sticky-btn-container');
       if (!stickyContainer) return;
   
-      // ▼ ボタンの文言を「WEBご予約」に変更
       stickyContainer.innerHTML = `
-          <div class="sticky-btn-wrapper">
-              <button id="sticky-reservation-btn" class="btn-accent sticky-reserve-btn" style="display: flex; align-items: center; gap: 8px; touch-action: manipulation; padding: 16px 24px;">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                  <div class="btn-text-wrapper" style="text-align: left; line-height: 1.2;">
-                      <span class="main-text" style="font-size: 1.1rem; font-weight: bold; display: block;">WEBご予約</span>
-                      <span class="sub-text" style="font-size: 0.75rem; opacity: 0.9; display: block;">簡単1分！ご予約はこちら</span>
+          <div class="sticky-btn-wrapper mobile-smart-dock">
+              <a href="tel:0574461128" class="dock-tel-btn" aria-label="当日予約・お電話をかける">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.37 1.9.72 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.35 1.85.6 2.81.72A2 2 0 0 1 22 16.92z"/></svg>
+                  <span>電話</span>
+              </a>
+              <button type="button" id="sticky-reservation-btn" class="btn-accent sticky-reserve-btn dock-reserve-btn">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                  <div class="btn-text-wrapper">
+                      <span class="main-text">WEBご予約</span>
+                      <span class="sub-text">簡単1分・LINEリクエスト</span>
                   </div>
               </button>
           </div>
       `;
   
       const stickyBtnWrapper = stickyContainer.querySelector('.sticky-btn-wrapper');
-      const bottomCta = document.querySelector('.page-bottom-cta');
+      const bottomCta = document.querySelector('.page-bottom-cta, .global-footer');
       if (!stickyBtnWrapper || !bottomCta) return;
   
       const observer = new IntersectionObserver((entries) => {
@@ -1081,3 +1146,50 @@ function initBusinessStatus() {
     `;
     container.querySelector('span').textContent = statusMessage;
 }
+
+// ▼ 下層ページ用：1タップ目次ピル（スマホの縦スクロール負荷を軽減）
+function initSectionNav() {
+    const hero = document.querySelector('main .page-hero');
+    if (!hero || document.getElementById('page-section-nav')) return;
+    const sections = Array.from(document.querySelectorAll('main > section')).filter(sec => sec !== hero && !sec.hidden);
+    const items = [];
+    sections.forEach((sec, idx) => {
+        const heading = sec.querySelector('h2, h3.section-title, h3');
+        if (!heading) return;
+        const cleanText = heading.textContent.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+        if (!cleanText || cleanText.length > 26) return;
+        if (!sec.id) sec.id = `sec-jump-${idx + 1}`;
+        items.push({ id: sec.id, label: cleanText });
+    });
+    if (items.length < 2) return;
+
+    const nav = document.createElement('nav');
+    nav.id = 'page-section-nav';
+    nav.className = 'page-section-nav';
+    nav.setAttribute('aria-label', 'ページ内メニュー');
+
+    const inner = document.createElement('div');
+    inner.className = 'page-section-nav-inner';
+
+    items.slice(0, 6).forEach((item, index) => {
+        const link = document.createElement('a');
+        link.href = '#' + item.id;
+        link.className = 'section-pill' + (index === 0 ? ' is-active' : '');
+        link.textContent = item.label;
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const target = document.getElementById(item.id);
+            if (!target) return;
+            const y = target.getBoundingClientRect().top + window.scrollY - 76;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+            inner.querySelectorAll('.section-pill').forEach(p => p.classList.remove('is-active'));
+            link.classList.add('is-active');
+        });
+        inner.appendChild(link);
+    });
+
+    nav.appendChild(inner);
+    hero.after(nav);
+}
+
+

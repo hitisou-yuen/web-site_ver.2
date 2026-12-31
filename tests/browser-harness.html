@@ -41,7 +41,7 @@ document.querySelector('iframe').addEventListener('load', event => {
         input('infant', '0');
         page.getElementById('res-submit-btn').click();
         check(!frame.capturedUrl, 'zero people blocked');
-        check(page.getElementById('res-error').textContent.includes('合計1名'), 'zero people explanation');
+        check(page.getElementById('res-error-people').textContent.includes('合計1名'), 'zero people explanation');
         frame.eval(`SiteConfig.notices = [{ visible:true, start:SiteRules.today(), end:SiteRules.today(), importance:'important', title:'<img src=x onerror=alert(1)>', body:'<script>alert(1)</'+'script>', link:'javascript:alert(1)' }]; initNotices();`);
         check(page.querySelector('#site-notices').textContent.includes('<img'), 'notice is literal text');
         check(!page.querySelector('#site-notices img, #site-notices script, #site-notices a'), 'notice injection blocked');

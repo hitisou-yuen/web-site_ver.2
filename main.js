@@ -83,109 +83,223 @@ document.addEventListener('DOMContentLoaded', () => {
     if (footerContainer) footerContainer.innerHTML = footerHTML;
   
     if (!document.getElementById('reservation-modal')) {
-        const tmr = japanDate(); tmr.setUTCDate(tmr.getUTCDate() + 1);
-        const yyyy = tmr.getUTCFullYear(); const mm = String(tmr.getUTCMonth() + 1).padStart(2, '0'); const dd = String(tmr.getUTCDate()).padStart(2, '0');
-        const minDate = `${yyyy}-${mm}-${dd}`;
-
         const modalHTML = `
-            <div id="reservation-modal" class="modal" aria-hidden="true">
-                <div class="modal-overlay" data-modal-close></div>
-                <div class="modal-content" style="background:#FDFBF7;">
-                    <button class="modal-close-btn" data-modal-close aria-label="閉じる">×</button>
-                    <h3 class="font-mincho modal-title" style="margin-bottom: 24px; font-size:1.4rem; border-bottom:1px solid #ccc; padding-bottom:12px;">WEBご予約</h3>
+            <div id="reservation-modal" class="modal res-modal" aria-hidden="true">
+                <div class="modal-overlay res-modal-overlay" data-modal-close></div>
+                <div class="modal-content res-modal-content" role="dialog" aria-modal="true" aria-labelledby="res-modal-title">
+                    <div class="res-modal-header">
+                        <div class="res-modal-title-wrap">
+                            <span class="res-modal-kicker">RESERVATION</span>
+                            <h3 id="res-modal-title" class="res-modal-title">WEBご予約</h3>
+                        </div>
+                        <button type="button" class="modal-close-btn res-modal-close" data-modal-close aria-label="閉じる">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
                     
-                    <div class="simple-reservation-form">
-                        <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">ご希望のプラン</label>
-                        <select id="res-plan" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; margin-bottom:16px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                            <option value="釣り堀・お食事">釣り堀・お食事（店内・持ち帰り）</option>
-                            <option value="レストラン">レストラン（お食事のみ）</option>
-                            <option value="手ぶらBBQ">手ぶらBBQ（1日3組限定・1月/2月休止）</option>
-                        </select>
-
-                        <div id="bbq-plan-options" style="display:none; margin-bottom:16px;">
-                            <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">BBQプラン <span style="color:#D96D2B;">*</span></label>
-                            <select id="res-bbq-plan" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                                <option value="" disabled selected>プランを選択してください</option>
-                                <option value="スタンダード（3,000円）">スタンダード（3,000円）</option>
-                                <option value="ボリューム（4,000円）">ボリューム（4,000円）</option>
-                                <option value="プレミアム（5,000円）">プレミアム（5,000円）</option>
-                            </select>
-                        </div>
-
-                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:16px; margin-bottom:16px;">
-                            <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">ご希望日 <span style="color:#D96D2B;">*</span></label>
-                                <input type="date" id="res-date" min="${minDate}" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box; appearance:none;">
+                    <div class="simple-reservation-form res-modal-body">
+                        <section class="res-section-card">
+                            <div class="res-section-head">
+                                <span class="res-step-badge">01</span>
+                                <span class="res-section-title">プランを選ぶ</span>
                             </div>
-                            <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">ご希望時間 <span style="color:#D96D2B;">*</span></label>
-                                <select id="res-time" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                                    <option value="" disabled selected>時間を選択</option>
-                                    <option value="10:00">10:00</option>
-                                    <option value="10:30">10:30</option>
-                                    <option value="11:00">11:00</option>
-                                    <option value="11:30">11:30</option>
-                                    <option value="12:00">12:00</option>
-                                    <option value="12:30">12:30</option>
-                                    <option value="13:00">13:00</option>
-                                    <option value="13:30">13:30</option>
-                                    <option value="14:00">14:00</option>
-                                </select>
-                            </div>
-                        </div>
 
-                        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:16px; margin-bottom:16px;">
-                            <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">大人（中学生以上）</label>
-                                <input type="number" id="res-adult" min="0" value="2" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                            </div>
-                            <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">子ども（1歳〜小学生）</label>
-                                <input type="number" id="res-child" min="0" value="0" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                            </div>
-                        </div>
-                        
-                        <label for="res-infant">乳児（1歳未満・0歳）</label>
-                        <input type="number" id="res-infant" min="0" step="1" value="0" style="width:100%;height:50px;margin-bottom:16px;">
-                        <p id="res-order-note"></p>
-                        <label for="res-notes">その他・要望（任意）</label>
-                        <textarea id="res-notes" rows="3" style="width:100%;box-sizing:border-box;margin-bottom:16px;"></textarea>
-                        <p>WEB予約は日本時間の翌日から30日先まで。当日予約はお電話ください。</p>
-                        <p>送信時点では予約未確定です。店舗からの返信で確定します。</p>
-                        <div id="dog-count-grid" style="display:none; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap:16px; margin-bottom:16px;">
-                            <div style="min-width: 0;">
-                                <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">わんちゃんの頭数</label>
-                                <input type="number" id="res-dog" min="0" value="0" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                            </div>
-                        </div>
-
-                        <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">代表者名 <span style="color:#D96D2B;">*</span></label>
-                        <input type="text" id="res-name" placeholder="山田 太郎" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; margin-bottom:16px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-                        
-                        <label style="font-size:0.9rem; font-weight:bold; color:var(--color-main); display:block; margin-bottom:4px;">電話番号 <span style="color:#D96D2B;">*</span></label>
-                        <input type="tel" id="res-phone" placeholder="09012345678" style="height:50px; width:100%; max-width:100%; min-width:0; padding:0 12px; margin-bottom:24px; border:1px solid #ccc; border-radius:4px; font-size:1rem; box-sizing: border-box;">
-
-                        <div style="background:#FDFBF7; padding:16px; border-radius:8px; margin-bottom:24px; border:1px solid #D8D2C4;">
-                            <details style="margin-bottom:16px; font-size:0.85rem;">
-                                <summary style="cursor:pointer; color:var(--color-main); font-weight:bold; outline:none; display: flex; align-items: flex-start; gap: 8px;">
-                                    <span style="font-size:1.2rem; color:var(--color-accent); line-height: 1.2; flex-shrink: 0;">▼</span> 
-                                    <span style="line-height: 1.4;">キャンセルポリシー（タップして確認）</span>
-                                </summary>
-                                <div style="padding-top:12px; color:#555; line-height:1.6; border-top:1px dashed #ccc; margin-top:12px;">
-                                    ・ご予約の変更・キャンセルは<strong>前日の15:00まで</strong>にお願いいたします。<br>
-                                    <span id="res-bbq-policy" hidden>・BBQは前日15:00まで無料、それを過ぎるとキャンセル料100%です。<br></span>
-                                    ・悪天候等で施設が休業となる場合は、キャンセル料は発生いたしません。<br>
-                                    <small style="color:#A0522D; display:block; margin-top:8px;">※当日のご予約はお電話にて承ります。</small>
+                            <div class="res-field-group" data-res-field="plan">
+                                <label class="res-label" for="res-plan">ご希望のプラン</label>
+                                <div class="res-select-wrap">
+                                    <select id="res-plan" class="res-select">
+                                        <option value="釣り堀・お食事">釣り堀・お食事（店内・持ち帰り）</option>
+                                        <option value="レストラン">レストラン（お食事のみ）</option>
+                                        <option value="手ぶらBBQ">手ぶらBBQ（1日3組限定・1月/2月休止）</option>
+                                    </select>
                                 </div>
-                            </details>
-                            <label style="display:flex; align-items:flex-start; gap:10px; font-size:0.95rem; line-height:1.4; cursor:pointer;">
-                                <input type="checkbox" id="res-policy" style="width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--color-main);">
-                                <span style="font-weight:bold; color:#333;">キャンセルポリシーを確認し、同意します</span>
-                            </label>
+                                <p id="res-error-plan" class="res-field-error" role="alert"></p>
+                            </div>
+
+                            <div id="bbq-plan-options" class="res-field-group" data-res-field="course" style="display:none;">
+                                <label class="res-label" for="res-bbq-plan">BBQコース <span class="res-required">必須</span></label>
+                                <div class="res-select-wrap">
+                                    <select id="res-bbq-plan" class="res-select">
+                                        <option value="" disabled selected>コースを選択してください</option>
+                                        <option value="スタンダード（3,000円）">スタンダード（3,000円）</option>
+                                        <option value="ボリューム（4,000円）">ボリューム（4,000円）</option>
+                                        <option value="プレミアム（5,000円）">プレミアム（5,000円）</option>
+                                    </select>
+                                </div>
+                                <p id="res-error-course" class="res-field-error" role="alert"></p>
+                            </div>
+                        </section>
+
+                        <section class="res-section-card">
+                            <div class="res-section-head">
+                                <span class="res-step-badge">02</span>
+                                <span class="res-section-title">ご来店日時</span>
+                            </div>
+
+                            <div class="res-field-group" data-res-field="date">
+                                <label class="res-label">ご希望日 <span class="res-required">必須</span></label>
+                                <input type="hidden" id="res-date" value="">
+                                <div id="res-date-display" class="res-date-display" aria-live="polite">
+                                    <span class="res-date-display-text">カレンダーから選択してください</span>
+                                    <svg class="res-date-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                                </div>
+                                <div id="res-calendar" class="res-calendar" aria-label="ご希望日カレンダー">
+                                    <div class="res-cal-header">
+                                        <button type="button" id="res-cal-prev" class="res-cal-nav" aria-label="前の月">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                                        </button>
+                                        <span id="res-cal-title" class="res-cal-title"></span>
+                                        <button type="button" id="res-cal-next" class="res-cal-nav" aria-label="次の月">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                                        </button>
+                                    </div>
+                                    <div class="res-cal-weekdays" aria-hidden="true">
+                                        <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+                                    </div>
+                                    <div id="res-cal-grid" class="res-cal-grid"></div>
+                                    <div class="res-cal-legend">
+                                        <span class="res-cal-legend-item"><span class="res-cal-dot is-closed"></span>定休日・休業日</span>
+                                        <span class="res-cal-legend-item"><span class="res-cal-dot is-selected"></span>選択中</span>
+                                        <span class="res-cal-legend-item"><span class="res-cal-dot is-outside"></span>受付期間外</span>
+                                    </div>
+                                </div>
+                                <p id="res-error-date" class="res-field-error" role="alert"></p>
+                            </div>
+
+                            <div class="res-field-group" data-res-field="time">
+                                <label class="res-label" for="res-time">ご希望時間 <span class="res-required">必須</span></label>
+                                <div class="res-select-wrap">
+                                    <select id="res-time" class="res-select">
+                                        <option value="" disabled selected>時間を選択してください</option>
+                                        <option value="10:00">10:00</option>
+                                        <option value="10:30">10:30</option>
+                                        <option value="11:00">11:00</option>
+                                        <option value="11:30">11:30</option>
+                                        <option value="12:00">12:00</option>
+                                        <option value="12:30">12:30</option>
+                                        <option value="13:00">13:00</option>
+                                        <option value="13:30">13:30</option>
+                                        <option value="14:00">14:00</option>
+                                    </select>
+                                </div>
+                                <p id="res-error-time" class="res-field-error" role="alert"></p>
+                            </div>
+                        </section>
+
+                        <section class="res-section-card">
+                            <div class="res-section-head">
+                                <span class="res-step-badge">03</span>
+                                <span class="res-section-title">ご利用人数</span>
+                            </div>
+
+                            <div class="res-field-group" data-res-field="people">
+                                <div class="res-people-list">
+                                    <div class="res-stepper-row">
+                                        <div class="res-stepper-info">
+                                            <label class="res-stepper-label" for="res-adult">大人</label>
+                                            <span class="res-stepper-sub">中学生以上</span>
+                                        </div>
+                                        <div class="res-stepper-ctrl">
+                                            <button type="button" class="res-step-btn" data-step-target="res-adult" data-step="-1" aria-label="大人を減らす">−</button>
+                                            <input type="number" id="res-adult" class="res-input res-stepper-input" min="0" step="1" value="2">
+                                            <button type="button" class="res-step-btn" data-step-target="res-adult" data-step="1" aria-label="大人を増やす">＋</button>
+                                        </div>
+                                    </div>
+                                    <div class="res-stepper-row">
+                                        <div class="res-stepper-info">
+                                            <label class="res-stepper-label" for="res-child">子ども</label>
+                                            <span class="res-stepper-sub">1歳〜小学生</span>
+                                        </div>
+                                        <div class="res-stepper-ctrl">
+                                            <button type="button" class="res-step-btn" data-step-target="res-child" data-step="-1" aria-label="子どもを減らす">−</button>
+                                            <input type="number" id="res-child" class="res-input res-stepper-input" min="0" step="1" value="0">
+                                            <button type="button" class="res-step-btn" data-step-target="res-child" data-step="1" aria-label="子どもを増やす">＋</button>
+                                        </div>
+                                    </div>
+                                    <div class="res-stepper-row">
+                                        <div class="res-stepper-info">
+                                            <label class="res-stepper-label" for="res-infant">乳児</label>
+                                            <span class="res-stepper-sub">1歳未満・0歳</span>
+                                        </div>
+                                        <div class="res-stepper-ctrl">
+                                            <button type="button" class="res-step-btn" data-step-target="res-infant" data-step="-1" aria-label="乳児を減らす">−</button>
+                                            <input type="number" id="res-infant" class="res-input res-stepper-input" min="0" step="1" value="0">
+                                            <button type="button" class="res-step-btn" data-step-target="res-infant" data-step="1" aria-label="乳児を増やす">＋</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p id="res-error-people" class="res-field-error" role="alert"></p>
+                            </div>
+
+                            <p id="res-order-note" class="res-order-note"></p>
+
+                            <div id="dog-count-grid" class="res-field-group" data-res-field="dog" style="display:none; margin-top: 12px;">
+                                <div class="res-stepper-row">
+                                    <div class="res-stepper-info">
+                                        <label class="res-stepper-label" for="res-dog">わんちゃんの頭数</label>
+                                        <span class="res-stepper-sub">任意（0頭可）</span>
+                                    </div>
+                                    <div class="res-stepper-ctrl">
+                                        <button type="button" class="res-step-btn" data-step-target="res-dog" data-step="-1" aria-label="わんちゃんの頭数を減らす">−</button>
+                                        <input type="number" id="res-dog" class="res-input res-stepper-input" min="0" step="1" value="0">
+                                        <button type="button" class="res-step-btn" data-step-target="res-dog" data-step="1" aria-label="わんちゃんの頭数を増やす">＋</button>
+                                    </div>
+                                </div>
+                                <p id="res-error-dog" class="res-field-error" role="alert"></p>
+                            </div>
+                        </section>
+
+                        <section class="res-section-card">
+                            <div class="res-section-head">
+                                <span class="res-step-badge">04</span>
+                                <span class="res-section-title">お客様情報・ご要望</span>
+                            </div>
+
+                            <div class="res-field-group" data-res-field="name">
+                                <label class="res-label" for="res-name">代表者名 <span class="res-required">必須</span></label>
+                                <input type="text" id="res-name" class="res-input" placeholder="山田 太郎" autocomplete="name">
+                                <p id="res-error-name" class="res-field-error" role="alert"></p>
+                            </div>
+
+                            <div class="res-field-group" data-res-field="phone">
+                                <label class="res-label" for="res-phone">電話番号 <span class="res-required">必須</span></label>
+                                <input type="tel" id="res-phone" class="res-input" placeholder="09012345678" autocomplete="tel">
+                                <p id="res-error-phone" class="res-field-error" role="alert"></p>
+                            </div>
+
+                            <div class="res-field-group" data-res-field="notes">
+                                <label class="res-label" for="res-notes">その他・要望 <span class="res-optional">任意</span></label>
+                                <textarea id="res-notes" class="res-textarea" rows="3" placeholder="アレルギーやご要望があればご記入ください"></textarea>
+                            </div>
+                        </section>
+
+                        <div class="res-field-group" data-res-field="policy">
+                            <div id="res-policy-box" class="res-policy-box">
+                                <details class="res-policy-details">
+                                    <summary class="res-policy-summary">
+                                        <span>キャンセルポリシーを確認する</span>
+                                        <svg class="res-policy-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </summary>
+                                    <div class="res-policy-body">
+                                        ・ご予約の変更・キャンセルは<strong>前日の15:00まで</strong>にお願いいたします。<br>
+                                        <span id="res-bbq-policy" hidden>・BBQは前日15:00まで無料、それを過ぎるとキャンセル料100%です。<br></span>
+                                        ・悪天候等で施設が休業となる場合は、キャンセル料は発生いたしません。<br>
+                                        <small class="res-policy-sub">※当日のご予約はお電話にて承ります。</small>
+                                    </div>
+                                </details>
+                                <label class="res-policy-check">
+                                    <input type="checkbox" id="res-policy">
+                                    <span>キャンセルポリシーを確認し、同意します</span>
+                                </label>
+                            </div>
+                            <p id="res-error-policy" class="res-field-error" role="alert"></p>
                         </div>
 
-                        <button id="res-submit-btn" style="width:100%; max-width:100%; background:var(--color-accent); color:#fff; border:none; padding:16px; font-size:1.1rem; font-weight:bold; border-radius:50px; cursor:pointer; box-sizing: border-box; margin-bottom: 20px;">LINEで予約リクエストを送信する</button>
-                        <p id="res-error" style="color:#D96D2B; font-size:0.85rem; text-align:center; margin-top:12px; display:none;"></p>
+                        <p class="res-submit-note">※送信時点では予約未確定です。店舗からの返信で確定します。</p>
+                        <button type="button" id="res-submit-btn" class="res-submit-btn">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.54 1.48 4.8 3.79 6.26-.15.56-.56 2.02-.64 2.34-.1.39.14.39.3.28.12-.08 1.98-1.35 2.78-1.9.88.24 1.82.37 2.77.37 5.52 0 10-3.58 10-8s-4.48-8.35-10-8.35z"/></svg>
+                            <span>LINEで予約リクエストを送信する</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -243,19 +357,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.addEventListener('click', (e) => {
         if (e.target.closest('#open-reservation-btn') || e.target.closest('#header-reserve-btn') || e.target.closest('#bottom-reservation-btn') || e.target.closest('#sticky-reservation-btn')) { 
             e.preventDefault();
-            
-            // ★追加：モーダルを開くたびに「明日」の日付を計算し直して、カレンダーの過去日をブロック
-            const dateInput = document.getElementById('res-date');
-            if (dateInput) {
-                const tmr = japanDate();
-                tmr.setUTCDate(tmr.getUTCDate() + 1);
-                const yyyy = tmr.getUTCFullYear();
-                const mm = String(tmr.getUTCMonth() + 1).padStart(2, '0');
-                const dd = String(tmr.getUTCDate()).padStart(2, '0');
-                dateInput.setAttribute('min', `${yyyy}-${mm}-${dd}`);
-                dateInput.max = SiteRules.addDays(SiteRules.today(), 30);
-            }
-
+            modal.dispatchEvent(new CustomEvent('reservation-modal-open'));
             modal.classList.add('is-open');
             modal.setAttribute('aria-hidden', 'false');
             document.body.style.overflow = 'hidden'; 
@@ -269,41 +371,291 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
 function initSimpleReservation() {
+    const modal = document.getElementById('reservation-modal');
+    if (!modal) return;
     const fields = {};
     ['plan', 'date', 'time', 'adult', 'child', 'infant', 'name', 'phone', 'dog', 'notes', 'policy'].forEach(key => {
         fields[key] = document.getElementById('res-' + key);
     });
     const course = document.getElementById('res-bbq-plan');
-    const error = document.getElementById('res-error');
+    const dateDisplay = document.getElementById('res-date-display');
+    const calendarEl = document.getElementById('res-calendar');
+    const calTitle = document.getElementById('res-cal-title');
+    const calGrid = document.getElementById('res-cal-grid');
+    const calPrev = document.getElementById('res-cal-prev');
+    const calNext = document.getElementById('res-cal-next');
+    const policyBox = document.getElementById('res-policy-box');
+
+    const errorFieldKeys = ['plan', 'course', 'date', 'time', 'people', 'dog', 'name', 'phone', 'policy'];
+    const fieldTargetElements = {
+        plan: [fields.plan],
+        course: [course],
+        date: [dateDisplay, calendarEl],
+        time: [fields.time],
+        people: [fields.adult, fields.child, fields.infant],
+        dog: [fields.dog],
+        name: [fields.name],
+        phone: [fields.phone],
+        policy: [policyBox]
+    };
+    const fieldFocusTarget = {
+        plan: fields.plan,
+        course: course,
+        time: fields.time,
+        people: fields.adult,
+        dog: fields.dog,
+        name: fields.name,
+        phone: fields.phone,
+        policy: fields.policy
+    };
+
+    const clearFieldError = (field) => {
+        const errorEl = document.getElementById('res-error-' + field);
+        if (errorEl) {
+            errorEl.textContent = '';
+            errorEl.classList.remove('is-visible');
+        }
+        (fieldTargetElements[field] || []).forEach(el => {
+            if (!el) return;
+            el.classList.remove('res-input-error');
+            el.removeAttribute('aria-invalid');
+        });
+    };
+
+    const clearAllErrors = () => {
+        errorFieldKeys.forEach(clearFieldError);
+    };
+
+    const showFieldError = (field, message, shouldScroll = true) => {
+        const errorEl = document.getElementById('res-error-' + field);
+        if (errorEl) {
+            errorEl.textContent = message;
+            errorEl.classList.toggle('is-visible', Boolean(message));
+        }
+        (fieldTargetElements[field] || []).forEach(el => {
+            if (!el) return;
+            el.classList.toggle('res-input-error', Boolean(message));
+            if (message) el.setAttribute('aria-invalid', 'true');
+            else el.removeAttribute('aria-invalid');
+        });
+        if (message && shouldScroll) {
+            const group = modal.querySelector(`.res-field-group[data-res-field="${field}"]`);
+            if (group && typeof group.scrollIntoView === 'function') {
+                group.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            const focusEl = fieldFocusTarget[field];
+            if (focusEl && !focusEl.disabled && typeof focusEl.focus === 'function') {
+                try { focusEl.focus({ preventScroll: true }); } catch { focusEl.focus(); }
+            }
+        }
+    };
+
+    const parseYearMonth = (dateStr) => ({
+        year: Number(dateStr.slice(0, 4)),
+        month: Number(dateStr.slice(5, 7))
+    });
+    const monthIndex = (ym) => ym.year * 12 + (ym.month - 1);
+
+    let viewMonth = parseYearMonth(SiteRules.addDays(SiteRules.today(), 1));
+
+    const updateDateDisplay = () => {
+        const val = fields.date.value;
+        const span = dateDisplay.querySelector('span');
+        if (val && SiteRules.validDate(val)) {
+            span.textContent = `${val.slice(0, 4)}年${SiteRules.formatDateJa(val)}`;
+            dateDisplay.classList.add('has-value');
+        } else {
+            span.textContent = 'カレンダーから選択してください';
+            dateDisplay.classList.remove('has-value');
+        }
+    };
+
+    const renderCalendar = () => {
+        const today = SiteRules.today();
+        const minDate = SiteRules.addDays(today, 1);
+        const maxDate = SiteRules.addDays(today, 30);
+        const minYm = parseYearMonth(today);
+        const maxYm = parseYearMonth(maxDate);
+        if (monthIndex(viewMonth) < monthIndex(minYm)) viewMonth = minYm;
+        if (monthIndex(viewMonth) > monthIndex(maxYm)) viewMonth = maxYm;
+
+        calTitle.textContent = `${viewMonth.year}年${viewMonth.month}月`;
+        calPrev.disabled = monthIndex(viewMonth) <= monthIndex(minYm);
+        calNext.disabled = monthIndex(viewMonth) >= monthIndex(maxYm);
+
+        calGrid.textContent = '';
+        const firstWeekday = new Date(Date.UTC(viewMonth.year, viewMonth.month - 1, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(viewMonth.year, viewMonth.month, 0)).getUTCDate();
+        const plan = fields.plan.value;
+        const selectedDate = fields.date.value;
+
+        for (let i = 0; i < firstWeekday; i++) {
+            const empty = document.createElement('span');
+            empty.className = 'res-cal-empty';
+            empty.setAttribute('aria-hidden', 'true');
+            calGrid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const mm = String(viewMonth.month).padStart(2, '0');
+            const dd = String(day).padStart(2, '0');
+            const dateStr = `${viewMonth.year}-${mm}-${dd}`;
+            const business = SiteRules.business(dateStr);
+            const outside = dateStr < minDate || dateStr > maxDate;
+            const bbqClosed = plan === '手ぶらBBQ' && ['01', '02'].includes(mm) && business.state === 'open';
+            const unavailable = outside || business.state !== 'open' || bbqClosed;
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'res-cal-day';
+            btn.dataset.date = dateStr;
+
+            const num = document.createElement('span');
+            num.textContent = String(day);
+            btn.appendChild(num);
+
+            let subText = '';
+            if (business.state === 'closed') {
+                btn.classList.add('is-closed');
+                subText = '休';
+            } else if (business.state === 'unknown') {
+                btn.classList.add('is-unknown');
+                subText = '確認';
+            } else if (bbqClosed) {
+                btn.classList.add('is-bbq-closed');
+                subText = '休止';
+            }
+            if (outside) btn.classList.add('is-outside');
+            if (dateStr === today) btn.classList.add('is-today');
+            if (dateStr === selectedDate && !unavailable) btn.classList.add('is-selected');
+            if (unavailable) btn.setAttribute('aria-disabled', 'true');
+
+            if (subText) {
+                const sub = document.createElement('span');
+                sub.className = 'res-cal-sub';
+                sub.textContent = subText;
+                btn.appendChild(sub);
+            }
+
+            const statusLabel = business.state === 'closed'
+                ? `（${business.reason || '休業日'}・選択不可）`
+                : bbqClosed ? '（BBQ冬季休止・選択不可）'
+                : business.state === 'unknown' ? '（営業日確認中・選択不可）'
+                : outside ? '（受付期間外）' : '';
+            btn.setAttribute('aria-label', `${viewMonth.year}年${SiteRules.formatDateJa(dateStr)}${statusLabel}`);
+
+            btn.addEventListener('click', () => {
+                if (unavailable) {
+                    const apology = SiteRules.dateUnavailableMessage(plan, dateStr);
+                    showFieldError('date', apology, false);
+                    const dateErrEl = document.getElementById('res-error-date');
+                    if (dateErrEl && typeof dateErrEl.scrollIntoView === 'function') {
+                        dateErrEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                    return;
+                }
+                fields.date.value = dateStr;
+                clearFieldError('date');
+                updateDateDisplay();
+                renderCalendar();
+            });
+
+            calGrid.appendChild(btn);
+        }
+    };
+
     const refresh = () => {
         const bbq = fields.plan.value === '手ぶらBBQ';
         document.getElementById('bbq-plan-options').style.display = bbq ? 'block' : 'none';
-        document.getElementById('dog-count-grid').style.display = bbq ? 'grid' : 'none';
+        document.getElementById('dog-count-grid').style.display = bbq ? 'block' : 'none';
         document.getElementById('res-bbq-policy').hidden = !bbq;
         course.disabled = !bbq;
         fields.dog.disabled = !bbq;
-        if (!bbq) { course.value = ''; fields.dog.value = '0'; }
+        if (!bbq) {
+            course.value = '';
+            fields.dog.value = '0';
+            clearFieldError('course');
+            clearFieldError('dog');
+        }
         document.getElementById('res-order-note').textContent = bbq
             ? '1歳以上は全員同一コースを注文してください。1歳未満は注文不要です。'
             : fields.plan.value === 'レストラン' ? '1歳以上はセットメニュー注文必須、1歳未満は注文不要です。'
             : '店内で食事をする場合、1歳以上はセットメニュー注文必須、1歳未満は注文不要です。';
-        fields.date.min = SiteRules.addDays(SiteRules.today(), 1);
-        fields.date.max = SiteRules.addDays(SiteRules.today(), 30);
-        const message = fields.date.value ? SiteRules.dateError(fields.plan.value, fields.date.value) : '';
-        fields.date.setCustomValidity(message);
-        error.textContent = message;
-        error.style.display = message ? 'block' : 'none';
+
+        if (fields.date.value) {
+            const dateMsg = SiteRules.dateUnavailableMessage(fields.plan.value, fields.date.value);
+            if (dateMsg) {
+                fields.date.value = '';
+                showFieldError('date', dateMsg, false);
+            } else {
+                clearFieldError('date');
+                viewMonth = parseYearMonth(fields.date.value);
+            }
+        }
+        updateDateDisplay();
+        renderCalendar();
     };
-    fields.plan.addEventListener('change', refresh);
+
+    calPrev.addEventListener('click', () => {
+        viewMonth = viewMonth.month === 1
+            ? { year: viewMonth.year - 1, month: 12 }
+            : { year: viewMonth.year, month: viewMonth.month - 1 };
+        renderCalendar();
+    });
+    calNext.addEventListener('click', () => {
+        viewMonth = viewMonth.month === 12
+            ? { year: viewMonth.year + 1, month: 1 }
+            : { year: viewMonth.year, month: viewMonth.month + 1 };
+        renderCalendar();
+    });
+
+    fields.plan.addEventListener('change', () => { clearFieldError('plan'); refresh(); });
+    course.addEventListener('change', () => clearFieldError('course'));
     fields.date.addEventListener('change', refresh);
+    fields.time.addEventListener('change', () => clearFieldError('time'));
+    [fields.adult, fields.child, fields.infant].forEach(el => el.addEventListener('input', () => clearFieldError('people')));
+    fields.dog.addEventListener('input', () => clearFieldError('dog'));
+    fields.name.addEventListener('input', () => clearFieldError('name'));
+    fields.phone.addEventListener('input', () => clearFieldError('phone'));
+    fields.policy.addEventListener('change', () => clearFieldError('policy'));
+
+    modal.querySelectorAll('.res-step-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.stepTarget);
+            if (!target || target.disabled) return;
+            const current = parseInt(target.value, 10);
+            const next = Math.max(0, (Number.isNaN(current) ? 0 : current) + Number(btn.dataset.step));
+            target.value = String(next);
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('is-open')) {
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+    });
+
+    modal.addEventListener('reservation-modal-open', () => {
+        clearAllErrors();
+        viewMonth = fields.date.value && SiteRules.validDate(fields.date.value)
+            ? parseYearMonth(fields.date.value)
+            : parseYearMonth(SiteRules.addDays(SiteRules.today(), 1));
+        refresh();
+    });
+
     document.getElementById('res-submit-btn').addEventListener('click', () => {
+        clearAllErrors();
         const values = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
         values.policy = fields.policy.checked;
         values.course = course.value;
-        const message = SiteRules.reservationError(values);
-        error.textContent = message;
-        error.style.display = message ? 'block' : 'none';
-        if (message) return;
+        const detail = SiteRules.reservationErrorDetail(values);
+        if (detail) {
+            showFieldError(detail.field, detail.message, true);
+            return;
+        }
         window.open('https://line.me/R/oaMessage/@543grrmg/?' + encodeURIComponent(SiteRules.message(values)), '_blank', 'noopener');
     });
     refresh();

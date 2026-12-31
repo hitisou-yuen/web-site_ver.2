@@ -39,6 +39,32 @@ const SiteRules = {
         if (substitute || (this.regularClosed(date) && !holiday)) return { state: 'closed', reason: substitute ? '振替休業' : '定休日' };
         return { state: 'open', reason: '' };
     },
+    formatDateJa(date) {
+        if (!this.validDate(date)) return '';
+        const parsed = new Date(date + 'T00:00:00Z');
+        const days = ['日', '月', '火', '水', '木', '金', '土'];
+        return `${parsed.getUTCMonth() + 1}月${parsed.getUTCDate()}日（${days[parsed.getUTCDay()]}）`;
+    },
+    dateUnavailableMessage(plan, date, now = new Date(), config = SiteConfig) {
+        if (!this.validDate(date)) return 'ご希望日を選択してください。';
+        const today = this.today(now);
+        const label = this.formatDateJa(date);
+        const business = this.business(date, config);
+        if (date < today) return `申し訳ございません。${label}は過去の日付のためご予約いただけません。`;
+        if (date === today) return `申し訳ございません。当日（${label}）のご予約はWEBでは承っておりません。お電話にてお問い合わせください。`;
+        if (date > this.addDays(today, 30)) return `申し訳ございません。${label}は受付期間外です。WEB予約は翌日から30日先までとなっております。`;
+        if (business.state === 'closed') {
+            const reason = business.reason || '休業日';
+            return `申し訳ございません。${label}は${reason}のためご予約いただけません。`;
+        }
+        if (business.state === 'unknown') {
+            return `申し訳ございません。${label}は営業日を確認中のため、WEB予約を停止しております。お電話でお問い合わせください。`;
+        }
+        if (plan === '手ぶらBBQ' && ['01', '02'].includes(date.slice(5, 7))) {
+            return `申し訳ございません。手ぶらBBQは1月・2月休止のため${label}はご予約いただけません（3月営業再開）。`;
+        }
+        return '';
+    },
     dateError(plan, date, now = new Date(), config = SiteConfig) {
         if (!this.validDate(date)) return '来店日を選択してください。';
         const today = this.today(now);
@@ -51,26 +77,48 @@ const SiteRules = {
     count(value) {
         return /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value));
     },
-    reservationError(values, now = new Date()) {
-        if (!SiteConfig.plans.includes(values.plan)) return '利用プランを選択してください。';
-        const dateError = this.dateError(values.plan, values.date, now);
-        if (dateError) return dateError;
-        if (!SiteConfig.times.includes(values.time)) return '来店時刻は10:00〜14:00の30分間隔で選択してください。';
+    normalizePhone(value) {
+        return String(value ?? '')
+            .trim()
+            .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+            .replace(/[＋]/g, '+')
+            .replace(/[－ー―‐]/g, '-')
+            .replace(/[（]/g, '(')
+            .replace(/[）]/g, ')')
+            .replace(/　/g, ' ');
+    },
+    validPhone(value) {
+        const normalized = this.normalizePhone(value);
+        if (!/^[+\d\s()-]{10,20}$/.test(normalized)) return false;
+        if (normalized.indexOf('+') > 0 || (normalized.match(/\+/g) || []).length > 1) return false;
+        const digits = normalized.replace(/\D/g, '');
+        if (normalized.startsWith('+')) return digits.length >= 10 && digits.length <= 15;
+        return /^0\d{9,10}$/.test(digits);
+    },
+    reservationErrorDetail(values, now = new Date()) {
+        if (!SiteConfig.plans.includes(values.plan)) return { field: 'plan', message: '利用プランを選択してください。' };
+        if (values.plan === '手ぶらBBQ' && !SiteConfig.courses.includes(values.course)) return { field: 'course', message: 'BBQコースを選択してください。' };
+        if (!this.validDate(values.date)) return { field: 'date', message: 'ご希望日をカレンダーから選択してください。' };
+        const dateMessage = this.dateUnavailableMessage(values.plan, values.date, now);
+        if (dateMessage) return { field: 'date', message: dateMessage };
+        if (!SiteConfig.times.includes(values.time)) return { field: 'time', message: 'ご希望時間を10:00〜14:00の30分間隔で選択してください。' };
         const counts = [values.adult, values.child, values.infant];
         const total = counts.reduce((sum, value) => sum + Number(value), 0);
-        if (!counts.every(value => this.count(value)) || !Number.isSafeInteger(total) || total <= 0) return '人数は0以上の整数で入力し、合計1名以上にしてください。';
-        if (values.plan === '手ぶらBBQ') {
-            if (!SiteConfig.courses.includes(values.course)) return 'BBQコースを選択してください。';
-            if (values.dog !== '' && !this.count(values.dog)) return '犬の頭数は0以上の整数で入力してください。';
-        }
-        if (!values.name.trim() || !/^[+\d\s()-]{6,30}$/.test(values.phone) || values.phone.replace(/\D/g, '').length < 6) return '代表者氏名と正しい電話番号を入力してください。';
-        if (!values.policy) return 'キャンセルポリシーをご確認ください。';
-        return '';
+        if (!counts.every(value => this.count(value)) || !Number.isSafeInteger(total) || total <= 0) return { field: 'people', message: '人数は0以上の整数で入力し、合計1名以上にしてください。' };
+        if (values.plan === '手ぶらBBQ' && values.dog !== '' && !this.count(values.dog)) return { field: 'dog', message: 'わんちゃんの頭数は0以上の整数で入力してください。' };
+        if (!values.name.trim()) return { field: 'name', message: '代表者名を入力してください。' };
+        if (!this.validPhone(values.phone)) return { field: 'phone', message: '正しい電話番号（10〜11桁）を入力してください。' };
+        if (!values.policy) return { field: 'policy', message: 'キャンセルポリシーを確認し、同意にチェックを入れてください。' };
+        return null;
+    },
+    reservationError(values, now = new Date()) {
+        const detail = this.reservationErrorDetail(values, now);
+        return detail ? detail.message : '';
     },
     message(values) {
         const lines = ['【七宗遊園 WEB予約リクエスト】', `■ 希望プラン: ${values.plan}`, `■ 希望日時: ${values.date} ${values.time}`, `■ 人数: 大人（中学生以上）${values.adult}名 / 子ども（1歳〜小学生）${values.child}名 / 乳児（1歳未満）${values.infant}名`];
         if (values.plan === '手ぶらBBQ') lines.push(`■ BBQコース: ${values.course}`, `■ 犬: ${values.dog || 0}頭`);
-        lines.push(`■ 代表者名: ${values.name.trim()} 様`, `■ 電話番号: ${values.phone.trim()}`);
+        lines.push(`■ 代表者名: ${values.name.trim()} 様`, `■ 電話番号: ${this.normalizePhone(values.phone)}`);
         if (values.notes.trim()) lines.push(`■ その他・要望: ${values.notes.trim()}`);
         lines.push('※送信時点では予約未確定です。店舗からの返信で確定します。');
         return lines.join('\n');

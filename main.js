@@ -53,10 +53,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <header class="global-header" id="global-header">
             <div class="header-inner">
                 <h1 class="header-logo font-mincho">
-                    <a href="/">七宗遊園
-                    <div class="header-logo-image">
-                        <img src="images/logo2.png" alt="七宗遊園" loading="lazy">
-                    </div>
+                    <a href="/" aria-label="七宗遊園 トップページ">
+                        <span class="header-logo-image">
+                            <img src="images/logo2.png" alt="七宗遊園">
+                        </span>
                     </a>
                 </h1>
                 <div class="header-actions">

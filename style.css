@@ -94,7 +94,19 @@ a {
   height: 64px;
 }
 
+.header-logo {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
 .header-logo a {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  line-height: 0;
   color: var(--color-main);
   font-size: 1.25rem;
   font-weight: bold;
@@ -107,8 +119,17 @@ a {
 }
 
 .header-logo-image {
-    width: 100px;
-    height: 100px;
+  display: inline-flex;
+  align-items: center;
+  width: 118px;
+  height: 44px;
+  overflow: hidden;
+}
+
+.header-logo-image img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 /* ハンバーガーボタン */

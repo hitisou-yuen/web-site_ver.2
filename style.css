@@ -26,9 +26,9 @@
   --color-text: #4A4A4A;     
   --color-white: #FFFFFF;
 
-  /* フォントをすべて「丸ゴシック」に統一！ */
-  --font-mincho: "Zen Maru Gothic", sans-serif;
-  --font-body: "Zen Maru Gothic", sans-serif;
+  /* 和モダン書体（見出し：しっぽり明朝 ／ 本文：Noto Sans JP） */
+  --font-mincho: "Shippori Mincho", "游明朝", "Yu Mincho", serif;
+  --font-body: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
 }
 /* ========================================
    Base / Reset
@@ -66,7 +66,7 @@ a {
 /* ユーティリティクラス */
 .font-mincho {
     font-family: var(--font-mincho);
-    font-weight: normal;
+    font-weight: 500;
 }
 .text-center {
     text-align: center;

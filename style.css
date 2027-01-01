@@ -1578,6 +1578,27 @@ section:not(.page-hero):not(.dogrun-hero) .hero-text p {
   color: #3A5A45;
   line-height: 1.5;
 }
+.weather-tip-band {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 11px 14px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #4A7A59 0%, #386145 100%);
+  color: #FFFFFF;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.55;
+  box-shadow: 0 6px 16px rgba(56, 97, 69, 0.2);
+  box-sizing: border-box;
+}
+.weather-tip-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  opacity: 0.92;
+}
 
 /* ▼ 1時間ごとの天気（6枠チップ） */
 .weather-hourly-wrap {

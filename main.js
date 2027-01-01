@@ -1043,7 +1043,28 @@ async function initWeatherWidget() {
         if (kind === 'storm') {
             return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 37H46C50.5 37 54.2 33.4 54.2 29C54.2 24.8 51.1 21.4 47 21C45.6 15.8 40.9 12 35.3 12C28.7 12 23.3 17.3 23.2 23.9C19.1 24.4 15.8 27.8 15.8 32C15.8 34.8 16.9 37 18 37Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/><path d="M35 39L28 49H34L31 57L41 46H35L38 39H35Z" fill="#F4A940"/></svg>`;
         }
-        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M18 38H46C50.5 38 54.2 34.4 54.2 30C54.2 25.8 51.1 22.4 47 22C45.6 16.8 40.9 13 35.3 13C28.7 13 23.3 18.3 23.2 24.9C19.1 25.4 15.8 28.8 15.8 33C15.8 35.8 16.9 38 18 38Z" fill="#FFFFFF" stroke="#C5D4CA" stroke-width="2"/><path d="M24 44.5C24 44.5 21.2 48.4 21.2 50.3C21.2 51.9 22.4 53 24 53C25.6 53 26.8 51.9 26.8 50.3C26.8 48.4 24 44.5 24 44.5Z" fill="#6BA3C4"/><path d="M34.5 46.5C34.5 46.5 31.7 50.4 31.7 52.3C31.7 53.9 32.9 55 34.5 55C36.1 55 37.3 53.9 37.3 52.3C37.3 50.4 34.5 46.5 34.5 46.5Z" fill="#5B87A4"/><path d="M44.5 44.5C44.5 44.5 41.7 48.4 41.7 50.3C41.7 51.9 42.9 53 44.5 53C46.1 53 47.3 51.9 47.3 50.3C47.3 48.4 44.5 44.5 44.5 44.5Z" fill="#6BA3C4"/></svg>`;
+        if (kind === 'light_rain') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><line x1="32" y1="14" x2="32" y2="49" stroke="#4A7A59" stroke-width="2.8" stroke-linecap="round"/><path d="M32 49C32 52.5 29.5 55 26.5 55C24.2 55 22.8 53.5 22.8 51.8" stroke="#4A7A59" stroke-width="2.8" stroke-linecap="round"/><path d="M32 16C24.5 20.5 20 28.5 19.5 36.5C23.5 35.2 27.8 35.8 32 37.5C36.2 35.8 40.5 35.2 44.5 36.5C44 28.5 39.5 20.5 32 16Z" fill="#8CC0D8" stroke="#5B87A4" stroke-width="2" stroke-linejoin="round"/><path d="M32 16C29.5 23 28.5 30 28.5 36.2M32 16C34.5 23 35.5 30 35.5 36.2" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.7"/><circle cx="17" cy="18" r="2" fill="#8CC0D8"/><circle cx="47" cy="21" r="1.8" fill="#8CC0D8"/></svg>`;
+        }
+        if (kind === 'heavy_rain') {
+            return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><g transform="rotate(-12 32 36)"><line x1="32" y1="14" x2="32" y2="50" stroke="#2F4D39" stroke-width="3" stroke-linecap="round"/><path d="M32 50C32 53.3 29.5 55.6 26.5 55.6C24.2 55.6 22.8 54.1 22.8 52.4" stroke="#2F4D39" stroke-width="3" stroke-linecap="round"/><path d="M9 36C10.5 23.2 20 15.5 32 15.5C44 15.5 53.5 23.2 55 36C50.5 33.4 45.5 33.4 41 36C36.8 33.5 34 33.5 32 36C30 33.5 27.2 33.5 23 36C18.5 33.4 13.5 33.4 9 36Z" fill="#4E7B96" stroke="#365D75" stroke-width="2" stroke-linejoin="round"/><path d="M32 15.5C25.5 21.5 23 28.5 23 35.5M32 15.5C38.5 21.5 41 28.5 41 35.5" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.65"/></g><g stroke="#4E7B96" stroke-width="2.4" stroke-linecap="round"><line x1="15" y1="9" x2="11" y2="17"/><line x1="25" y1="7" x2="21" y2="14"/><line x1="46" y1="8" x2="42" y2="16"/><line x1="55" y1="15" x2="51" y2="23"/><line x1="13" y1="43" x2="10" y2="50"/><line x1="52" y1="40" x2="49" y2="47"/></g></svg>`;
+        }
+        return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" aria-hidden="true"><line x1="32" y1="15" x2="32" y2="49" stroke="#4A7A59" stroke-width="2.8" stroke-linecap="round"/><path d="M32 49C32 52.5 29.5 55 26.5 55C24.2 55 22.8 53.5 22.8 51.8" stroke="#4A7A59" stroke-width="2.8" stroke-linecap="round"/><path d="M12 36C12.8 24.5 21.4 17 32 17C42.6 17 51.2 24.5 52 36C48 33.8 44 33.8 40 36C36 33.8 34 33.8 32 36C30 33.8 28 33.8 24 36C20 33.8 16 33.8 12 36Z" fill="#6BA3C4" stroke="#4E7B96" stroke-width="2" stroke-linejoin="round"/><path d="M32 17C26.5 22.5 24 29 24 35.5M32 17C37.5 22.5 40 29 40 35.5" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.65"/><line x1="16" y1="11" x2="14" y2="16" stroke="#6BA3C4" stroke-width="2.2" stroke-linecap="round"/><line x1="48" y1="11" x2="46" y2="16" stroke="#6BA3C4" stroke-width="2.2" stroke-linecap="round"/><line x1="53" y1="19" x2="51" y2="23" stroke="#6BA3C4" stroke-width="2" stroke-linecap="round"/></svg>`;
+    };
+
+    const getWeatherTip = (kind, temp, maxTemp) => {
+        if (kind === 'heavy_rain' || kind === 'storm') return '雨が強めの予報です。雨具をご準備のうえお気をつけてお越しください。';
+        if (kind === 'rain') return '雨の予報です。羽織りものと滑りにくい靴でお越しください。';
+        if (kind === 'light_rain') {
+            return temp <= 12
+                ? '山あいは冷え込みます。上着1枚と小さな傘があると安心です。'
+                : '小雨の予報です。羽織りものや小さな傘があると安心です。';
+        }
+        if (kind === 'snow') return '雪の予報です。しっかり防寒のうえ、冬タイヤでお気をつけてお越しください。';
+        if (temp <= 10 || maxTemp <= 12) return '山あいは冷え込みます。暖かい上着を1枚多めにお持ちください。';
+        if (temp <= 16) return '少し肌寒い陽気です。さっと羽織れる上着があると安心です。';
+        if (maxTemp >= 28 || temp >= 27) return '日差しが強い予報です。帽子やこまめな水分補給をお忘れなく。';
+        return '過ごしやすい陽気です。大自然の中でゆっくりお楽しみください。';
     };
 
     try {
@@ -1055,9 +1076,11 @@ async function initWeatherWidget() {
             const map = {
                 0: { t: '快晴', k: 'sunny' }, 1: { t: '晴れ', k: 'sunny' }, 2: { t: '一部曇り', k: 'partly' },
                 3: { t: 'くもり', k: 'cloudy' }, 45: { t: '霧', k: 'fog' }, 48: { t: '霧氷', k: 'fog' },
-                51: { t: '小雨', k: 'rain' }, 53: { t: '雨', k: 'rain' }, 55: { t: '大雨', k: 'rain' },
-                61: { t: '小雨', k: 'rain' }, 63: { t: '雨', k: 'rain' }, 65: { t: '大雨', k: 'rain' },
+                51: { t: '小雨', k: 'light_rain' }, 53: { t: '雨', k: 'rain' }, 55: { t: '大雨', k: 'heavy_rain' },
+                61: { t: '小雨', k: 'light_rain' }, 63: { t: '雨', k: 'rain' }, 65: { t: '大雨', k: 'heavy_rain' },
                 71: { t: '小雪', k: 'snow' }, 73: { t: '雪', k: 'snow' }, 75: { t: '大雪', k: 'snow' },
+                80: { t: '小雨', k: 'light_rain' }, 81: { t: '雨', k: 'rain' }, 82: { t: '大雨', k: 'heavy_rain' },
+                85: { t: '小雪', k: 'snow' }, 86: { t: '大雪', k: 'snow' },
                 95: { t: '雷雨', k: 'storm' }
             };
             return map[code] || { t: '晴時々曇', k: 'partly' };
@@ -1069,15 +1092,17 @@ async function initWeatherWidget() {
 
         const current = data.current_weather;
         const currInfo = getInfo(current.weathercode);
+        const currTemp = Math.round(current.temperature);
         const todayMax = Math.round(data.daily.temperature_2m_max[0]);
         const todayMin = Math.round(data.daily.temperature_2m_min[0]);
+        const tipText = getWeatherTip(currInfo.k, currTemp, todayMax);
 
         let html = `
             <div class="weather-current step-animation">
                 <div class="weather-hero-row">
                     <div class="w-icon-badge">${weatherSvg(currInfo.k, 58)}</div>
                     <div class="w-summary">
-                        <div class="w-temp-main">${Math.round(current.temperature)}<span>°C</span></div>
+                        <div class="w-temp-main">${currTemp}<span>°C</span></div>
                         <div class="w-desc">${currInfo.t}</div>
                         <div class="w-temps">
                             <span class="w-temp-pill is-max">高 ${todayMax}°</span>
@@ -1085,12 +1110,12 @@ async function initWeatherWidget() {
                         </div>
                     </div>
                 </div>
+                <div class="weather-tip-band">
+                    <svg class="weather-tip-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span>${tipText}</span>
+                </div>
+            </div>
         `;
-
-        if (isBusinessHours) {
-            html += `<div class="weather-bubble">大自然の中で思いっきりリフレッシュ！</div>`;
-        }
-        html += `</div>`;
 
         const targetDate = japanDate();
         if (!isBusinessHours && currentHour >= BusinessSettings.closeHour) {

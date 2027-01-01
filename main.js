@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <p id="footer-phone-guide" class="footer-phone-guide" aria-live="polite"></p>
                     <p class="footer-hours">営業時間: 10:00 ～ 15:00（WEB予約来店最終14:00）<br>
                         ドッグラン: 9:00〜16:00（最終受付15:00）<br>
-                        定休日: 3〜7月・9〜11月は第2・第4火曜、8月は毎日営業、12〜2月は毎週火・水曜。12/31〜1/3休業。祝日の定休日は営業し翌暦日休業（追加振替なし）。</p>
+                        定休日: 3〜6月・9〜11月は第2・第4火曜、7・8月は毎日営業、12〜2月は毎週火・水曜。12/31〜1/3休業。祝日の定休日は営業し翌暦日休業（追加振替なし）。</p>
                 </div>
                 <div class="footer-link">
                     <a href="/access" class="btn-access">アクセスを見る</a>

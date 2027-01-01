@@ -72,4 +72,5 @@ equal(rules.reservationErrorDetail({ ...values, plan: '手ぶらBBQ', course: ''
 equal(rules.reservationErrorDetail(values, now), null);
 equal(rules.nextOpenDate('2026-12-31'), '2027-01-04');
 equal(rules.nextOpenDate('2027-01-04'), '2027-01-07');
+equal(rules.business('2027-07-13').state, 'open');
 console.log(`PASS ${checks} rule assertions`);

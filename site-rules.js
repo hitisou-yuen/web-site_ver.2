@@ -12,19 +12,30 @@ const SiteRules = {
         parsed.setUTCDate(parsed.getUTCDate() + days);
         return parsed.toISOString().slice(0, 10);
     },
-    regularClosed(date) {
+    regularClosed(date, config = SiteConfig) {
         const parsed = new Date(date + 'T00:00:00Z');
         const month = parsed.getUTCMonth() + 1;
         const weekday = parsed.getUTCDay();
-        if (month === 8) return false;
-        if (month === 12 || month <= 2) return weekday === 2 || weekday === 3;
-        return weekday === 2 && [2, 4].includes(Math.ceil(parsed.getUTCDate() / 7));
+        const rules = config?.scheduleRules || {};
+        const noHolidayMonths = Array.isArray(rules.noHolidayMonths) ? rules.noHolidayMonths : [7, 8];
+        const winterMonths = Array.isArray(rules.winterMonths) ? rules.winterMonths : [12, 1, 2];
+        const winterClosedWeekdays = Array.isArray(rules.winterClosedWeekdays) ? rules.winterClosedWeekdays : [2, 3];
+        const regularClosedWeekdays = Array.isArray(rules.regularClosedWeekdays) ? rules.regularClosedWeekdays : [];
+        const regularClosedNthWeekdays = Array.isArray(rules.regularClosedNthWeekdays) ? rules.regularClosedNthWeekdays : ['2-2', '4-2'];
+
+        if (noHolidayMonths.includes(month)) return false;
+        if (winterMonths.includes(month)) return winterClosedWeekdays.includes(weekday);
+        const nthKey = `${Math.ceil(parsed.getUTCDate() / 7)}-${weekday}`;
+        return regularClosedWeekdays.includes(weekday) || regularClosedNthWeekdays.includes(nthKey);
     },
     business(date, config = SiteConfig) {
         const unknown = { state: 'unknown', reason: '営業日を確認中です。お電話でお問い合わせください。' };
         if (!this.validDate(date)) return { state: 'closed', reason: '正しい日付を選択してください。' };
         const exception = config.exceptions[date];
-        const fixed = date.slice(5) === '12-31' || date.slice(5) <= '01-03';
+        const rules = config?.scheduleRules || {};
+        const yearEndClosed = Array.isArray(rules.yearEndClosed) ? rules.yearEndClosed : ['12-31', '01-01', '01-02', '01-03'];
+        const substituteOnHoliday = rules.substituteOnHoliday !== false;
+        const fixed = yearEndClosed.includes(date.slice(5));
         if (exception && !['open', 'closed'].includes(exception.state)) return unknown;
         if (exception?.state === 'closed') return { state: 'closed', reason: exception.reason || '臨時休業' };
         if (fixed) return exception?.state === 'open' ? unknown : { state: 'closed', reason: '年末年始休業' };
@@ -33,10 +44,11 @@ const SiteRules = {
         const previous = this.addDays(date, -1);
         const holiday = holidays.includes(date.slice(5));
         const previousHoliday = holidays.includes(previous.slice(5));
-        const substitute = this.regularClosed(previous) && previousHoliday;
+        const substitute = substituteOnHoliday && this.regularClosed(previous, config) && previousHoliday;
         if (substitute && holiday) return unknown;
         if (exception?.state === 'open') return { state: 'open', reason: exception.reason || '臨時営業' };
-        if (substitute || (this.regularClosed(date) && !holiday)) return { state: 'closed', reason: substitute ? '振替休業' : '定休日' };
+        const closedToday = substitute || (this.regularClosed(date, config) && !(substituteOnHoliday && holiday));
+        if (closedToday) return { state: 'closed', reason: substitute ? '振替休業' : '定休日' };
         return { state: 'open', reason: '' };
     },
     formatDateJa(date) {

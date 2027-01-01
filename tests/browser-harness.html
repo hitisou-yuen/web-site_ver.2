@@ -31,12 +31,15 @@ document.querySelector('iframe').addEventListener('load', event => {
         input('notes', '<script>テスト</' + 'script>');
         page.getElementById('res-policy').checked = true;
         page.getElementById('res-submit-btn').click();
+        check(!page.getElementById('res-confirm-view').hidden, 'confirm step shown');
+        page.getElementById('res-confirm-send-btn').click();
         check(Boolean(frame.capturedUrl), 'valid request generated');
         const message = decodeURIComponent(frame.capturedUrl);
         check(message.includes('未確定'), 'confirmation condition');
         check(message.includes('乳児（1歳未満）1名'), 'infant included');
         check(!message.includes('犬:'), 'dog excluded');
         check(!message.includes('BBQコース:'), 'course excluded');
+        page.getElementById('res-confirm-back-btn').click();
         frame.capturedUrl = '';
         input('infant', '0');
         page.getElementById('res-submit-btn').click();

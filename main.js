@@ -17,10 +17,15 @@ document.addEventListener('DOMContentLoaded', () => {
     initSeasonalDisplay();
     initNotices();
     initSectionNav();
+    initBusinessCalendar();
+    initPhoneGuidance();
+    initShareCard();
+    initUrlReserveParam();
     setInterval(() => {
         initBusinessStatus();
         initSeasonalDisplay();
         initNotices();
+        initPhoneGuidance();
     }, 60000);
   });
   
@@ -94,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="footer-card">
                     <p class="footer-address">〒509-0511 岐阜県加茂郡七宗町神渕4183-4</p>
                     <p class="footer-tel"><a href="tel:0574461128">0574-46-1128</a></p>
+                    <p id="footer-phone-guide" class="footer-phone-guide" aria-live="polite"></p>
                     <p class="footer-hours">営業時間: 10:00 ～ 15:00（WEB予約来店最終14:00）<br>
                         ドッグラン: 9:00〜16:00（最終受付15:00）<br>
                         定休日: 3〜7月・9〜11月は第2・第4火曜、8月は毎日営業、12〜2月は毎週火・水曜。12/31〜1/3休業。祝日の定休日は営業し翌暦日休業（追加振替なし）。</p>
@@ -128,6 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     
                     <div class="simple-reservation-form res-modal-body">
+                        <div id="res-form-view">
                         <section class="res-section-card">
                             <div class="res-section-head">
                                 <span class="res-step-badge">01</span>
@@ -328,8 +335,29 @@ document.addEventListener('DOMContentLoaded', () => {
                         <p class="res-submit-note">※送信時点では予約未確定です。店舗からの返信で確定します。</p>
                         <button type="button" id="res-submit-btn" class="res-submit-btn">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.54 1.48 4.8 3.79 6.26-.15.56-.56 2.02-.64 2.34-.1.39.14.39.3.28.12-.08 1.98-1.35 2.78-1.9.88.24 1.82.37 2.77.37 5.52 0 10-3.58 10-8s-4.48-8.35-10-8.35z"/></svg>
-                            <span>LINEで予約リクエストを送信する</span>
+                            <span>入力内容を確認してLINEへ</span>
                         </button>
+                        </div>
+
+                        <div id="res-confirm-view" class="res-confirm-view" hidden>
+                            <section class="res-section-card">
+                                <div class="res-section-head">
+                                    <span class="res-step-badge">確認</span>
+                                    <span class="res-section-title">ご予約リクエスト内容の確認</span>
+                                </div>
+                                <dl id="res-confirm-summary" class="res-confirm-summary"></dl>
+                            </section>
+                            <p class="res-submit-note">※送信時点では予約未確定です。店舗からの返信で確定します。</p>
+                            <button type="button" id="res-confirm-send-btn" class="res-submit-btn">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.54 1.48 4.8 3.79 6.26-.15.56-.56 2.02-.64 2.34-.1.39.14.39.3.28.12-.08 1.98-1.35 2.78-1.9.88.24 1.82.37 2.77.37 5.52 0 10-3.58 10-8s-4.48-8.35-10-8.35z"/></svg>
+                                <span>この内容でLINEから予約する</span>
+                            </button>
+                            <div class="res-confirm-sub-actions">
+                                <button type="button" id="res-copy-msg-btn" class="res-secondary-btn">予約文面をコピーする</button>
+                                <button type="button" id="res-confirm-back-btn" class="res-ghost-btn">戻って修正する</button>
+                            </div>
+                            <p id="res-copy-feedback" class="res-copy-feedback" aria-live="polite"></p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -415,14 +443,26 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (p.includes('restaurant')) planSelect.value = 'レストラン';
         else if (p.includes('fishing')) planSelect.value = '釣り堀・お食事';
     };
+    window.openReservationModal = (opts = {}) => {
+        const planSelect = document.getElementById('res-plan');
+        const dateInput = document.getElementById('res-date');
+        if (opts.plan && planSelect && SiteConfig.plans.includes(opts.plan)) {
+            planSelect.value = opts.plan;
+        } else if (!opts.keepPlan) {
+            presetPlanByPage();
+        }
+        if (opts.date && dateInput && SiteRules.validDate(opts.date)) {
+            dateInput.value = opts.date;
+        }
+        modal.dispatchEvent(new CustomEvent('reservation-modal-open'));
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    };
     document.body.addEventListener('click', (e) => {
         if (e.target.closest('#open-reservation-btn') || e.target.closest('#header-reserve-btn') || e.target.closest('#bottom-reservation-btn') || e.target.closest('#sticky-reservation-btn')) { 
             e.preventDefault();
-            presetPlanByPage();
-            modal.dispatchEvent(new CustomEvent('reservation-modal-open'));
-            modal.classList.add('is-open');
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden'; 
+            window.openReservationModal();
         }
         if (e.target.closest('[data-modal-close]')) {
             modal.classList.remove('is-open');
@@ -700,7 +740,47 @@ function initSimpleReservation() {
         }
     });
 
+    const formView = document.getElementById('res-form-view');
+    const confirmView = document.getElementById('res-confirm-view');
+    const confirmSummary = document.getElementById('res-confirm-summary');
+    const copyFeedback = document.getElementById('res-copy-feedback');
+    const modalContent = modal.querySelector('.modal-content');
+    let pendingValues = null;
+
+    const showFormStep = () => {
+        if (formView) formView.hidden = false;
+        if (confirmView) confirmView.hidden = true;
+        if (copyFeedback) copyFeedback.textContent = '';
+    };
+
+    const showConfirmStep = (values) => {
+        pendingValues = values;
+        confirmSummary.textContent = '';
+        const rows = [
+            ['ご希望のプラン', values.plan],
+            ...(values.plan === '手ぶらBBQ' ? [['BBQコース', values.course]] : []),
+            ['ご来店日時', `${values.date.slice(0, 4)}年${SiteRules.formatDateJa(values.date)} ${values.time}`],
+            ['ご利用人数', `大人 ${values.adult}名 / 子ども ${values.child}名 / 乳児 ${values.infant}名`],
+            ...(values.plan === '手ぶらBBQ' ? [['わんちゃんの頭数', `${values.dog || 0}頭`]] : []),
+            ['代表者名', `${values.name.trim()} 様`],
+            ['電話番号', SiteRules.normalizePhone(values.phone)],
+            ...(values.notes.trim() ? [['その他・要望', values.notes.trim()]] : [])
+        ];
+        rows.forEach(([label, val]) => {
+            const dt = document.createElement('dt');
+            dt.textContent = label;
+            const dd = document.createElement('dd');
+            dd.textContent = val;
+            confirmSummary.append(dt, dd);
+        });
+        if (formView) formView.hidden = true;
+        if (confirmView) confirmView.hidden = false;
+        if (copyFeedback) copyFeedback.textContent = '';
+        if (modalContent) modalContent.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
     modal.addEventListener('reservation-modal-open', () => {
+        showFormStep();
         clearAllErrors();
         viewMonth = fields.date.value && SiteRules.validDate(fields.date.value)
             ? parseYearMonth(fields.date.value)
@@ -718,7 +798,39 @@ function initSimpleReservation() {
             showFieldError(detail.field, detail.message, true);
             return;
         }
-        window.open('https://line.me/R/oaMessage/@543grrmg/?' + encodeURIComponent(SiteRules.message(values)), '_blank', 'noopener');
+        showConfirmStep(values);
+    });
+
+    document.getElementById('res-confirm-send-btn').addEventListener('click', () => {
+        if (!pendingValues) return;
+        window.open('https://line.me/R/oaMessage/@543grrmg/?' + encodeURIComponent(SiteRules.message(pendingValues)), '_blank', 'noopener');
+    });
+
+    document.getElementById('res-copy-msg-btn').addEventListener('click', async () => {
+        if (!pendingValues) return;
+        const text = SiteRules.message(pendingValues);
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            copyFeedback.textContent = '予約文面をコピーしました！LINEに貼り付けて送信できます。';
+        } catch {
+            copyFeedback.textContent = 'コピーに失敗しました。「この内容でLINEから予約する」をお試しください。';
+        }
+    });
+
+    document.getElementById('res-confirm-back-btn').addEventListener('click', () => {
+        showFormStep();
+        if (modalContent) modalContent.scrollTo({ top: 0, behavior: 'smooth' });
     });
     refresh();
 }
@@ -1191,5 +1303,264 @@ function initSectionNav() {
     nav.appendChild(inner);
     hero.after(nav);
 }
+
+// ▼ 今月・来月の「営業日カレンダー」セクション（SiteRulesと完全連動）
+function initBusinessCalendar() {
+    const container = document.getElementById('business-calendar-container');
+    if (!container) return;
+
+    const today = SiteRules.today();
+    const minReserve = SiteRules.addDays(today, 1);
+    const maxReserve = SiteRules.addDays(today, 30);
+    const baseYear = Number(today.slice(0, 4));
+    const baseMonth = Number(today.slice(5, 7));
+    const months = [
+        { year: baseYear, month: baseMonth, label: `今月（${baseMonth}月）` },
+        baseMonth === 12
+            ? { year: baseYear + 1, month: 1, label: '来月（1月）' }
+            : { year: baseYear, month: baseMonth + 1, label: `来月（${baseMonth + 1}月）` }
+    ];
+    let activeTab = 0;
+    let selectedDate = today;
+
+    container.innerHTML = `
+        <div class="bcal-card">
+            <div class="bcal-head">
+                <span class="bcal-kicker">営業日カレンダー</span>
+                <p class="bcal-sub">日付をタップすると営業案内・そのままWEB予約ができます</p>
+            </div>
+            <div class="bcal-tabs" role="tablist">
+                <button type="button" class="bcal-tab is-active" data-bcal-tab="0" role="tab" aria-selected="true"></button>
+                <button type="button" class="bcal-tab" data-bcal-tab="1" role="tab" aria-selected="false"></button>
+            </div>
+            <div class="bcal-month-title" id="bcal-month-title"></div>
+            <div class="bcal-weekdays" aria-hidden="true">
+                <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+            </div>
+            <div class="bcal-grid" id="bcal-grid"></div>
+            <div class="bcal-legend">
+                <span><i class="bcal-dot is-closed"></i>休業日</span>
+                <span><i class="bcal-dot is-special"></i>祝日・臨時営業</span>
+                <span><i class="bcal-dot is-today"></i>今日</span>
+            </div>
+            <div class="bcal-detail" id="bcal-detail" aria-live="polite"></div>
+        </div>
+    `;
+
+    const tabBtns = container.querySelectorAll('.bcal-tab');
+    tabBtns.forEach((btn, idx) => { btn.textContent = months[idx].label; });
+    const titleEl = container.querySelector('#bcal-month-title');
+    const gridEl = container.querySelector('#bcal-grid');
+    const detailEl = container.querySelector('#bcal-detail');
+
+    const renderDetail = (dateStr) => {
+        detailEl.textContent = '';
+        const info = SiteRules.business(dateStr);
+        const label = `${dateStr.slice(0, 4)}年${SiteRules.formatDateJa(dateStr)}`;
+        const head = document.createElement('div');
+        head.className = 'bcal-detail-date';
+        head.textContent = label;
+
+        const status = document.createElement('div');
+        status.className = 'bcal-detail-status ' + (info.state === 'open' ? 'is-open' : info.state === 'closed' ? 'is-closed' : 'is-unknown');
+        if (info.state === 'open') {
+            const extra = info.reason ? `（${info.reason}）` : '';
+            status.textContent = `営業日${extra}：10:00〜15:00（ドッグラン 9:00〜16:00）`;
+        } else if (info.state === 'closed') {
+            status.textContent = `${info.reason || '休業日'}のためお休みです`;
+        } else {
+            status.textContent = info.reason;
+        }
+        detailEl.append(head, status);
+
+        if (info.state === 'open' && dateStr >= minReserve && dateStr <= maxReserve) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bcal-reserve-btn';
+            btn.textContent = 'この日でWEB予約する';
+            btn.addEventListener('click', () => {
+                if (typeof window.openReservationModal === 'function') {
+                    window.openReservationModal({ date: dateStr });
+                }
+            });
+            detailEl.appendChild(btn);
+        }
+    };
+
+    const renderMonth = () => {
+        const m = months[activeTab];
+        titleEl.textContent = `${m.year}年${m.month}月`;
+        gridEl.textContent = '';
+        const firstWeekday = new Date(Date.UTC(m.year, m.month - 1, 1)).getUTCDay();
+        const daysInMonth = new Date(Date.UTC(m.year, m.month, 0)).getUTCDate();
+
+        for (let i = 0; i < firstWeekday; i++) {
+            const empty = document.createElement('span');
+            empty.className = 'bcal-empty';
+            gridEl.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+            const mm = String(m.month).padStart(2, '0');
+            const dd = String(day).padStart(2, '0');
+            const dateStr = `${m.year}-${mm}-${dd}`;
+            const info = SiteRules.business(dateStr);
+            const holidays = SiteConfig.holidays[String(m.year)] || [];
+            const isHolidayOpen = info.state === 'open' && SiteRules.regularClosed(dateStr) && holidays.includes(`${mm}-${dd}`);
+            const isTempOpen = info.state === 'open' && Boolean(info.reason);
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'bcal-day';
+            btn.dataset.bcalDate = dateStr;
+            if (info.state === 'closed') btn.classList.add('is-closed');
+            else if (info.state === 'unknown') btn.classList.add('is-unknown');
+            else if (isHolidayOpen || isTempOpen) btn.classList.add('is-special');
+            if (dateStr === today) btn.classList.add('is-today');
+            if (dateStr === selectedDate) btn.classList.add('is-selected');
+
+            const num = document.createElement('span');
+            num.textContent = String(day);
+            btn.appendChild(num);
+
+            const subText = info.state === 'closed' ? '休'
+                : info.state === 'unknown' ? '確認'
+                : isHolidayOpen ? '祝営'
+                : isTempOpen ? '臨営' : '';
+            if (subText) {
+                const sub = document.createElement('span');
+                sub.className = 'bcal-day-sub';
+                sub.textContent = subText;
+                btn.appendChild(sub);
+            }
+
+            btn.addEventListener('click', () => {
+                selectedDate = dateStr;
+                renderMonth();
+                renderDetail(dateStr);
+            });
+            gridEl.appendChild(btn);
+        }
+    };
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            activeTab = Number(btn.dataset.bcalTab);
+            tabBtns.forEach((b, i) => {
+                const isAct = i === activeTab;
+                b.classList.toggle('is-active', isAct);
+                b.setAttribute('aria-selected', String(isAct));
+            });
+            const m = months[activeTab];
+            selectedDate = activeTab === 0 ? today : `${m.year}-${String(m.month).padStart(2, '0')}-01`;
+            renderMonth();
+            renderDetail(selectedDate);
+        });
+    });
+
+    renderMonth();
+    renderDetail(selectedDate);
+}
+
+// ▼ 営業時間連動の「当日電話ガイド」
+function initPhoneGuidance() {
+    const now = japanDate();
+    const todayStr = dateKey(now);
+    const hour = now.getUTCHours();
+    const openNow = !BusinessSettings.emergencyClose && !isClosedDate(todayStr) && hour >= BusinessSettings.openHour && hour < BusinessSettings.closeHour;
+    const nextOpen = SiteRules.nextOpenDate(todayStr);
+
+    let guideText = '';
+    if (openNow) {
+        guideText = 'ただいまお電話受付中（10:00〜15:00）／当日予約もお電話で承ります';
+    } else if (!BusinessSettings.emergencyClose && !isClosedDate(todayStr) && hour < BusinessSettings.openHour) {
+        guideText = `本日 ${BusinessSettings.openHour}:00〜 お電話受付開始です`;
+    } else if (nextOpen) {
+        guideText = `現在は受付時間外です（次回営業日：${SiteRules.formatDateJa(nextOpen)} 10:00〜）`;
+    } else {
+        guideText = 'お電話受付：営業日 10:00〜15:00';
+    }
+
+    const footerGuide = document.getElementById('footer-phone-guide');
+    if (footerGuide) {
+        footerGuide.textContent = guideText;
+        footerGuide.classList.toggle('is-live', openNow);
+    }
+
+    const dockTel = document.querySelector('.dock-tel-btn');
+    if (dockTel) {
+        dockTel.classList.toggle('is-live', openNow);
+        dockTel.setAttribute('title', guideText);
+    }
+}
+
+// ▼ 「家族・友達にLINEで共有」カード（フッター直上に自動配置）
+function initShareCard() {
+    const footerContainer = document.getElementById('footer-container');
+    if (!footerContainer || document.getElementById('site-share-card')) return;
+
+    const section = document.createElement('section');
+    section.id = 'site-share-card';
+    section.className = 'site-share-section';
+    section.setAttribute('aria-label', 'ページを共有');
+
+    const shareUrl = location.href.split('#')[0];
+    const lineShareHref = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(shareUrl);
+
+    section.innerHTML = `
+        <div class="site-share-card">
+            <div class="share-card-text">
+                <span class="share-card-kicker">SHARE</span>
+                <p class="share-card-title">家族や友達とお出かけ相談しませんか？</p>
+            </div>
+            <div class="share-card-actions">
+                <a class="share-btn share-btn-line" target="_blank" rel="noopener noreferrer">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.54 1.48 4.8 3.79 6.26-.15.56-.56 2.02-.64 2.34-.1.39.14.39.3.28.12-.08 1.98-1.35 2.78-1.9.88.24 1.82.37 2.77.37 5.52 0 10-3.58 10-8s-4.48-8.35-10-8.35z"/></svg>
+                    <span>LINEで共有する</span>
+                </a>
+                <button type="button" class="share-btn share-btn-copy" id="share-copy-url-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    <span>URLをコピー</span>
+                </button>
+            </div>
+            <p id="share-copy-status" class="share-copy-status" aria-live="polite"></p>
+        </div>
+    `;
+    section.querySelector('.share-btn-line').href = lineShareHref;
+
+    const copyBtn = section.querySelector('#share-copy-url-btn');
+    const copyStatus = section.querySelector('#share-copy-status');
+    copyBtn.addEventListener('click', async () => {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(shareUrl);
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = shareUrl;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+            }
+            copyStatus.textContent = 'このページのURLをコピーしました！';
+        } catch {
+            copyStatus.textContent = 'コピーに失敗しました。ブラウザの共有ボタンをお試しください。';
+        }
+    });
+
+    footerContainer.before(section);
+}
+
+// ▼ URLパラメータ（?reserve=bbq / restaurant / fishing）で直接予約モーダルを開く
+function initUrlReserveParam() {
+    const params = new URLSearchParams(location.search);
+    const key = (params.get('reserve') || '').toLowerCase();
+    if (!key || typeof window.openReservationModal !== 'function') return;
+    const map = { bbq: '手ぶらBBQ', restaurant: 'レストラン', fishing: '釣り堀・お食事' };
+    window.openReservationModal({ plan: map[key] || undefined });
+}
+
 
 

@@ -70,4 +70,6 @@ equal(rules.reservationErrorDetail({ ...values, phone: '+81-90-1234-5678' }, now
 equal(rules.reservationErrorDetail({ ...values, policy: false }, now).field, 'policy');
 equal(rules.reservationErrorDetail({ ...values, plan: '手ぶらBBQ', course: '' }, now).field, 'course');
 equal(rules.reservationErrorDetail(values, now), null);
+equal(rules.nextOpenDate('2026-12-31'), '2027-01-04');
+equal(rules.nextOpenDate('2027-01-04'), '2027-01-07');
 console.log(`PASS ${checks} rule assertions`);

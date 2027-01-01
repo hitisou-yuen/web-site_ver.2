@@ -1625,40 +1625,77 @@ section:not(.page-hero):not(.dogrun-hero) .hero-text p {
 .weather-sub-dot.is-accent {
   background: var(--color-accent);
 }
-.weather-hourly-scroll {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 7px;
+.weather-sub-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
 }
-.hourly-item {
+.weather-sub-title-row .weather-sub-title {
+  margin-bottom: 0;
+}
+.weather-sub-range {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #697D6F;
+}
+.weather-transition-card {
+  background: #FFFFFF;
+  border: 1px solid #E6EFE9;
+  border-radius: 20px;
+  padding: 16px 14px 14px;
+  box-shadow: 0 5px 16px rgba(47, 77, 57, 0.05);
+  text-align: center;
+}
+.weather-transition-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.weather-transition-arrow {
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+.weather-transition-phrase {
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #2F4D39;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.weather-transition-note {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #5D7464;
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.weather-transition-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding-top: 11px;
+  border-top: 1px solid #E6EFE9;
+}
+.weather-transition-slot {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 10px 4px;
-  border-radius: 16px;
-  background: #FFFFFF;
-  border: 1px solid #E6EFE9;
-  box-shadow: 0 3px 10px rgba(47, 77, 57, 0.04);
+  gap: 2px;
 }
-.hourly-time {
-  font-size: 0.72rem;
+.wt-slot-label {
+  font-size: 0.7rem;
   font-weight: 700;
   color: #697D6F;
-  line-height: 1.2;
 }
-.hourly-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 5px 0 4px;
-  line-height: 1;
-}
-.hourly-temp {
-  font-size: 0.86rem;
+.wt-slot-val {
+  font-size: 0.78rem;
   font-weight: 800;
   color: #2F4D39;
-  line-height: 1.2;
+  white-space: nowrap;
 }
 
 /* ▼ 1週間の天気（2列コンパクトピル） */

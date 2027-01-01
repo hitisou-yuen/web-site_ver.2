@@ -44,6 +44,7 @@ const path = require('node:path');
         await page.locator('#res-policy').check();
         await page.evaluate(() => { window.open = url => { window.testLineUrl = url; }; });
         await page.locator('#res-submit-btn').click();
+        await page.locator('#res-confirm-send-btn').click();
         const message = decodeURIComponent(await page.evaluate(() => window.testLineUrl));
         assert.ok(message.includes('乳児（1歳未満）1名'));
         assert.ok(message.includes('未確定'));

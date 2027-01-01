@@ -45,6 +45,14 @@ const SiteRules = {
         const days = ['日', '月', '火', '水', '木', '金', '土'];
         return `${parsed.getUTCMonth() + 1}月${parsed.getUTCDate()}日（${days[parsed.getUTCDay()]}）`;
     },
+    nextOpenDate(fromDate, config = SiteConfig) {
+        if (!this.validDate(fromDate)) return '';
+        for (let i = 1; i <= 31; i++) {
+            const candidate = this.addDays(fromDate, i);
+            if (this.business(candidate, config).state === 'open') return candidate;
+        }
+        return '';
+    },
     dateUnavailableMessage(plan, date, now = new Date(), config = SiteConfig) {
         if (!this.validDate(date)) return 'ご希望日を選択してください。';
         const today = this.today(now);

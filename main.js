@@ -1087,133 +1087,175 @@ async function initWeatherWidget() {
         };
 
         const now = japanDate();
+        const todayStr = dateKey(now);
         const currentHour = now.getUTCHours();
-        const isBusinessHours = (currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isClosedDate(dateKey(now)) && !BusinessSettings.emergencyClose);
+        const isTodayClosed = BusinessSettings.emergencyClose || isClosedDate(todayStr);
+        const isBusinessHours = (currentHour >= BusinessSettings.openHour && currentHour < BusinessSettings.closeHour && !isTodayClosed);
 
-        const current = data.current_weather;
-        const currInfo = getInfo(current.weathercode);
-        const currTemp = Math.round(current.temperature);
-        const todayMax = Math.round(data.daily.temperature_2m_max[0]);
-        const todayMin = Math.round(data.daily.temperature_2m_min[0]);
-        const tipText = getWeatherTip(currInfo.k, currTemp, todayMax);
+        const titleEl = weatherContainer.closest('.weather-inner')?.querySelector('.weather-title');
+        if (titleEl) {
+            titleEl.textContent = isTodayClosed ? '七宗遊園の週間天気' : '本日の七宗遊園の天気';
+        }
 
-        let html = `
-            <div class="weather-current step-animation">
-                <div class="weather-hero-row">
-                    <div class="w-icon-badge">${weatherSvg(currInfo.k, 58)}</div>
-                    <div class="w-summary">
-                        <div class="w-temp-main">${currTemp}<span>°C</span></div>
-                        <div class="w-desc">${currInfo.t}</div>
-                        <div class="w-temps">
-                            <span class="w-temp-pill is-max">高 ${todayMax}°</span>
-                            <span class="w-temp-pill is-min">低 ${todayMin}°</span>
+        let html = '';
+
+        if (isTodayClosed) {
+            const closedReason = BusinessSettings.emergencyClose
+                ? '臨時休業'
+                : (SiteRules.business(todayStr).reason || '定休日');
+            const nextOpen = !BusinessSettings.emergencyClose ? SiteRules.nextOpenDate(todayStr) : null;
+            const nextOpenText = nextOpen
+                ? `次回営業：${SiteRules.formatDateJa(nextOpen)} ${BusinessSettings.openHour}:00〜`
+                : '再開日時は最新のお知らせをご確認ください';
+
+            html += `
+                <div class="weather-closed-notice step-animation">
+                    <div class="weather-closed-badge">
+                        <span class="weather-closed-dot" aria-hidden="true"></span>
+                        本日は${closedReason}のためお休みです
+                    </div>
+                    <div class="weather-closed-next">${nextOpenText}</div>
+                    <p class="weather-closed-sub">ご来園の予定に合わせて、1週間の予報をご参考ください。</p>
+                </div>
+            `;
+        } else {
+            const current = data.current_weather;
+            const currInfo = getInfo(current.weathercode);
+            const currTemp = Math.round(current.temperature);
+            const todayMax = Math.round(data.daily.temperature_2m_max[0]);
+            const todayMin = Math.round(data.daily.temperature_2m_min[0]);
+            const tipText = getWeatherTip(currInfo.k, currTemp, todayMax);
+
+            html += `
+                <div class="weather-current step-animation">
+                    <div class="weather-hero-row">
+                        <div class="w-icon-badge">${weatherSvg(currInfo.k, 58)}</div>
+                        <div class="w-summary">
+                            <div class="w-temp-main">${currTemp}<span>°C</span></div>
+                            <div class="w-desc">${currInfo.t}</div>
+                            <div class="w-temps">
+                                <span class="w-temp-pill is-max">高 ${todayMax}°</span>
+                                <span class="w-temp-pill is-min">低 ${todayMin}°</span>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="weather-tip-band">
-                    <svg class="weather-tip-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-                    <span>${tipText}</span>
-                </div>
-            </div>
-        `;
-
-        const targetDate = japanDate();
-        if (!isBusinessHours && currentHour >= BusinessSettings.closeHour) {
-            targetDate.setUTCDate(targetDate.getUTCDate() + 1);
-        }
-        const yyyy = targetDate.getUTCFullYear();
-        const mm = String(targetDate.getUTCMonth() + 1).padStart(2, '0');
-        const dd = String(targetDate.getUTCDate()).padStart(2, '0');
-        const targetDateStr = `${yyyy}-${mm}-${dd}`;
-        const hourlyTitle = (currentHour >= BusinessSettings.closeHour) ? '明日の天気の推移' : '今日の天気の推移';
-
-        const dayHours = [];
-        for (let i = 0; i < data.hourly.time.length; i++) {
-            const timeData = data.hourly.time[i];
-            if (timeData.substring(0, 10) !== targetDateStr) continue;
-            const hourNum = parseInt(timeData.substring(11, 13), 10);
-            if (hourNum >= 10 && hourNum <= 15) {
-                dayHours.push({
-                    hour: hourNum,
-                    temp: Math.round(data.hourly.temperature_2m[i]),
-                    info: getInfo(data.hourly.weathercode[i])
-                });
-            }
-        }
-
-        const kindRank = { storm: 7, heavy_rain: 6, snow: 5, rain: 4, light_rain: 3, fog: 2, cloudy: 1, partly: 0.5, sunny: 0 };
-        const shortName = (k) => ({
-            sunny: '晴れ', partly: '晴時々曇', cloudy: 'くもり', fog: '霧',
-            light_rain: '小雨', rain: '雨', heavy_rain: '大雨', snow: '雪', storm: '雷雨'
-        }[k] || 'くもり');
-        const isWet = (k) => k === 'light_rain' || k === 'rain' || k === 'heavy_rain' || k === 'storm' || k === 'snow';
-
-        const pickPeriodKind = (items) => {
-            if (!items.length) return currInfo.k;
-            const wet = items.filter((x) => (kindRank[x.info.k] || 0) >= 3);
-            if (wet.length) {
-                return wet.sort((a, b) => (kindRank[b.info.k] || 0) - (kindRank[a.info.k] || 0))[0].info.k;
-            }
-            const counts = {};
-            items.forEach((x) => { counts[x.info.k] = (counts[x.info.k] || 0) + 1; });
-            return Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || ((kindRank[b] || 0) - (kindRank[a] || 0)))[0];
-        };
-
-        const amItems = dayHours.filter((x) => x.hour <= 12);
-        const pmItems = dayHours.filter((x) => x.hour >= 13);
-        const amKind = pickPeriodKind(amItems);
-        const pmKind = pickPeriodKind(pmItems);
-        const sameKind = amKind === pmKind;
-
-        const transitionPhrase = sameKind
-            ? `1日じゅう ${shortName(amKind)}`
-            : `${shortName(amKind)} のち ${shortName(pmKind)}`;
-
-        const getTransitionNote = (am, pm) => {
-            if (am === pm) {
-                if (am === 'snow') return '営業時間中は防寒と足元にお気をつけください';
-                if (isWet(am)) return '営業時間中は傘や雨具があると安心です';
-                if (am === 'sunny') return '営業時間中は穏やかなお出かけ日和です';
-                return '営業時間中は大きく崩れない見込みです';
-            }
-            if (isWet(am) && !isWet(pm)) return '午後には回復して過ごしやすくなる見込みです';
-            if (!isWet(am) && isWet(pm)) return '午後から崩れる予報です。雨具があると安心です';
-            if ((am === 'cloudy' || am === 'partly' || am === 'fog') && pm === 'sunny') return 'お昼すぎから日差しが出てくる見込みです';
-            if (am === 'sunny' && (pm === 'cloudy' || pm === 'partly')) return '午後からは雲が広がりやすい見込みです';
-            return '時間帯によって空模様が変わる見込みです';
-        };
-        const transitionNote = getTransitionNote(amKind, pmKind);
-
-        const pickHour = (h, fallbackIdx) => dayHours.find((x) => x.hour === h) || dayHours[fallbackIdx] || { hour: h, temp: currTemp, info: currInfo };
-        const slotItems = [
-            { label: '朝（10時）', item: pickHour(10, 0) },
-            { label: '昼（12時）', item: pickHour(12, Math.floor(dayHours.length / 2)) },
-            { label: '夕（15時）', item: pickHour(15, Math.max(0, dayHours.length - 1)) }
-        ];
-
-        html += `
-            <div class="weather-hourly-wrap step-animation" style="animation-delay: 0.1s;">
-                <div class="weather-sub-title-row">
-                    <div class="weather-sub-title"><span class="weather-sub-dot"></span>${hourlyTitle}</div>
-                    <span class="weather-sub-range">10:00〜15:00</span>
-                </div>
-                <div class="weather-transition-card">
-                    <div class="weather-transition-icons">
-                        ${weatherSvg(amKind, 50)}
-                        ${sameKind ? '' : `<svg class="weather-transition-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>${weatherSvg(pmKind, 50)}`}
+                    <div class="weather-tip-band">
+                        <svg class="weather-tip-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                        <span>${tipText}</span>
                     </div>
-                    <div class="weather-transition-phrase">${transitionPhrase}</div>
-                    <div class="weather-transition-note">${transitionNote}</div>
-                    <div class="weather-transition-slots">
-                        ${slotItems.map((s) => `
-                            <div class="weather-transition-slot">
-                                <span class="wt-slot-label">${s.label}</span>
-                                <strong class="wt-slot-val">${shortName(s.item.info.k)} ${s.item.temp}°</strong>
+                </div>
+            `;
+
+            const targetDate = japanDate();
+            const isAfterClose = currentHour >= BusinessSettings.closeHour;
+            if (!isBusinessHours && isAfterClose) {
+                targetDate.setUTCDate(targetDate.getUTCDate() + 1);
+            }
+            const yyyy = targetDate.getUTCFullYear();
+            const mm = String(targetDate.getUTCMonth() + 1).padStart(2, '0');
+            const dd = String(targetDate.getUTCDate()).padStart(2, '0');
+            const targetDateStr = `${yyyy}-${mm}-${dd}`;
+            const isTargetClosed = isClosedDate(targetDateStr);
+
+            if (isAfterClose && isTargetClosed) {
+                const nextOpen = SiteRules.nextOpenDate(targetDateStr);
+                const nextText = nextOpen ? `次回営業は ${SiteRules.formatDateJa(nextOpen)} ${BusinessSettings.openHour}:00〜 です。` : '';
+                html += `
+                    <div class="weather-hourly-wrap step-animation" style="animation-delay: 0.1s;">
+                        <div class="weather-closed-mini">明日は${SiteRules.business(targetDateStr).reason || '定休日'}のためお休みです。${nextText}</div>
+                    </div>`;
+            } else {
+                const hourlyTitle = isAfterClose ? '明日の天気の推移' : '今日の天気の推移';
+
+                const dayHours = [];
+                for (let i = 0; i < data.hourly.time.length; i++) {
+                    const timeData = data.hourly.time[i];
+                    if (timeData.substring(0, 10) !== targetDateStr) continue;
+                    const hourNum = parseInt(timeData.substring(11, 13), 10);
+                    if (hourNum >= 10 && hourNum <= 15) {
+                        dayHours.push({
+                            hour: hourNum,
+                            temp: Math.round(data.hourly.temperature_2m[i]),
+                            info: getInfo(data.hourly.weathercode[i])
+                        });
+                    }
+                }
+
+                const kindRank = { storm: 7, heavy_rain: 6, snow: 5, rain: 4, light_rain: 3, fog: 2, cloudy: 1, partly: 0.5, sunny: 0 };
+                const shortName = (k) => ({
+                    sunny: '晴れ', partly: '晴時々曇', cloudy: 'くもり', fog: '霧',
+                    light_rain: '小雨', rain: '雨', heavy_rain: '大雨', snow: '雪', storm: '雷雨'
+                }[k] || 'くもり');
+                const isWet = (k) => k === 'light_rain' || k === 'rain' || k === 'heavy_rain' || k === 'storm' || k === 'snow';
+
+                const pickPeriodKind = (items) => {
+                    if (!items.length) return currInfo.k;
+                    const wet = items.filter((x) => (kindRank[x.info.k] || 0) >= 3);
+                    if (wet.length) {
+                        return wet.sort((a, b) => (kindRank[b.info.k] || 0) - (kindRank[a.info.k] || 0))[0].info.k;
+                    }
+                    const counts = {};
+                    items.forEach((x) => { counts[x.info.k] = (counts[x.info.k] || 0) + 1; });
+                    return Object.keys(counts).sort((a, b) => (counts[b] - counts[a]) || ((kindRank[b] || 0) - (kindRank[a] || 0)))[0];
+                };
+
+                const amItems = dayHours.filter((x) => x.hour <= 12);
+                const pmItems = dayHours.filter((x) => x.hour >= 13);
+                const amKind = pickPeriodKind(amItems);
+                const pmKind = pickPeriodKind(pmItems);
+                const sameKind = amKind === pmKind;
+
+                const transitionPhrase = sameKind
+                    ? `1日じゅう ${shortName(amKind)}`
+                    : `${shortName(amKind)} のち ${shortName(pmKind)}`;
+
+                const getTransitionNote = (am, pm) => {
+                    if (am === pm) {
+                        if (am === 'snow') return '営業時間中は防寒と足元にお気をつけください';
+                        if (isWet(am)) return '営業時間中は傘や雨具があると安心です';
+                        if (am === 'sunny') return '営業時間中は穏やかなお出かけ日和です';
+                        return '営業時間中は大きく崩れない見込みです';
+                    }
+                    if (isWet(am) && !isWet(pm)) return '午後には回復して過ごしやすくなる見込みです';
+                    if (!isWet(am) && isWet(pm)) return '午後から崩れる予報です。雨具があると安心です';
+                    if ((am === 'cloudy' || am === 'partly' || am === 'fog') && pm === 'sunny') return 'お昼すぎから日差しが出てくる見込みです';
+                    if (am === 'sunny' && (pm === 'cloudy' || pm === 'partly')) return '午後からは雲が広がりやすい見込みです';
+                    return '時間帯によって空模様が変わる見込みです';
+                };
+                const transitionNote = getTransitionNote(amKind, pmKind);
+
+                const pickHour = (h, fallbackIdx) => dayHours.find((x) => x.hour === h) || dayHours[fallbackIdx] || { hour: h, temp: currTemp, info: currInfo };
+                const slotItems = [
+                    { label: '朝（10時）', item: pickHour(10, 0) },
+                    { label: '昼（12時）', item: pickHour(12, Math.floor(dayHours.length / 2)) },
+                    { label: '夕（15時）', item: pickHour(15, Math.max(0, dayHours.length - 1)) }
+                ];
+
+                html += `
+                    <div class="weather-hourly-wrap step-animation" style="animation-delay: 0.1s;">
+                        <div class="weather-sub-title-row">
+                            <div class="weather-sub-title"><span class="weather-sub-dot"></span>${hourlyTitle}</div>
+                            <span class="weather-sub-range">10:00〜15:00</span>
+                        </div>
+                        <div class="weather-transition-card">
+                            <div class="weather-transition-icons">
+                                ${weatherSvg(amKind, 50)}
+                                ${sameKind ? '' : `<svg class="weather-transition-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>${weatherSvg(pmKind, 50)}`}
                             </div>
-                        `).join('')}
-                    </div>
-                </div>
-            </div>`;
+                            <div class="weather-transition-phrase">${transitionPhrase}</div>
+                            <div class="weather-transition-note">${transitionNote}</div>
+                            <div class="weather-transition-slots">
+                                ${slotItems.map((s) => `
+                                    <div class="weather-transition-slot">
+                                        <span class="wt-slot-label">${s.label}</span>
+                                        <strong class="wt-slot-val">${shortName(s.item.info.k)} ${s.item.temp}°</strong>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }
 
         const days = ['日', '月', '火', '水', '木', '金', '土'];
         html += `<div class="weather-hourly-wrap step-animation" style="animation-delay: 0.2s; margin-bottom: 0;">
@@ -1221,15 +1263,17 @@ async function initWeatherWidget() {
                     <div class="weather-daily-list">`;
 
         for (let i = 0; i < 7; i++) {
-            const dateObj = new Date(data.daily.time[i] + 'T00:00:00Z');
+            const rawDate = data.daily.time[i];
+            const dateObj = new Date(rawDate + 'T00:00:00Z');
             const dateStr = `${dateObj.getUTCMonth() + 1}/${dateObj.getUTCDate()}(${days[dateObj.getUTCDay()]})`;
             const displayDate = (i === 0) ? '今日' : (i === 1) ? '明日' : dateStr;
             const max = Math.round(data.daily.temperature_2m_max[i]);
             const min = Math.round(data.daily.temperature_2m_min[i]);
             const info = getInfo(data.daily.weathercode[i]);
+            const dayClosed = (i === 0 && BusinessSettings.emergencyClose) || isClosedDate(rawDate);
             html += `
-                <div class="daily-item${i === 0 ? ' is-today' : ''}">
-                    <div class="daily-date">${displayDate}</div>
+                <div class="daily-item${i === 0 ? ' is-today' : ''}${dayClosed ? ' is-closed-day' : ''}">
+                    <div class="daily-date"><span>${displayDate}</span>${dayClosed ? '<span class="daily-closed-tag">休業</span>' : ''}</div>
                     <div class="daily-right">
                         <div class="daily-icon">${weatherSvg(info.k, 24)}</div>
                         <div class="daily-temps">
